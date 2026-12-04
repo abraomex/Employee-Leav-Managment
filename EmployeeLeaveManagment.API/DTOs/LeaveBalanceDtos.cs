@@ -1,4 +1,4 @@
-namespace EmployeeLeaveManagment.Data.DTOs;
+namespace EmployeeLeaveManagment.API.DTOs;
 
 public class LeaveBalanceDto
 {

@@ -1,5 +1,8 @@
+using Microsoft.EntityFrameworkCore;
+
 namespace EmployeeLeaveManagment.Data.Entities;
 
+[PrimaryKey(nameof(UserId), nameof(RoleId))]
 public class UserRole
 {
     public int UserId { get; set; }

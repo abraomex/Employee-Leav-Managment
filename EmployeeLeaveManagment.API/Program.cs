@@ -1,11 +1,22 @@
 
 using Microsoft.EntityFrameworkCore;
+using EmployeeLeaveManagment.API.Interfaces;
+using EmployeeLeaveManagment.API.Services;
 using EmployeeLeaveManagment.Data.Context;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Register Controllers
 builder.Services.AddControllers();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IDepartmentService, DepartmentService>();
+builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+builder.Services.AddScoped<IRoleService, RoleService>();
+builder.Services.AddScoped<IUserRoleService, UserRoleService>();
+builder.Services.AddScoped<IPermissionService, PermissionService>();
+builder.Services.AddScoped<ILeaveTypeService, LeaveTypeService>();
+builder.Services.AddScoped<ILeaveEntitlementService, LeaveEntitlementService>();
+builder.Services.AddScoped<ILeaveRequestService, LeaveRequestService>();
 
 // Configure Swagger
 builder.Services.AddEndpointsApiExplorer();

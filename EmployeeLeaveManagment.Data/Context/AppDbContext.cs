@@ -9,5 +9,14 @@ namespace EmployeeLeaveManagment.Data.Context
         {
         }
 
+        public DbSet<User> Users => Set<User>();
+        public DbSet<Role> Roles => Set<Role>();
+        public DbSet<UserRole> UserRoles => Set<UserRole>();
+        public DbSet<Permission> Permissions => Set<Permission>();
+        public DbSet<Employee> Employees => Set<Employee>();
+        public DbSet<Department> Departments => Set<Department>();
+        public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
+        public DbSet<LeaveEntitlement> LeaveEntitlements => Set<LeaveEntitlement>();
+        public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
     }
 }

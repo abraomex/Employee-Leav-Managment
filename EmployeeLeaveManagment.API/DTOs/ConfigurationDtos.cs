@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace EmployeeLeaveManagment.Data.DTOs;
+namespace EmployeeLeaveManagment.API.DTOs;
 
 public class LeaveSettingDto
 {
