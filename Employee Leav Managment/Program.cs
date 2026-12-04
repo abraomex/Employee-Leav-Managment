@@ -1,6 +1,6 @@
-using Employee_Leav_Managment.views;
+using EmployeeLeaveManagment.Desktop.Forms;
 
-namespace Employee_Leav_Managment
+namespace EmployeeLeaveManagment.Desktop
 {
     internal static class Program
     {
@@ -18,7 +18,7 @@ namespace Employee_Leav_Managment
 
             if (login.ShowDialog() == DialogResult.OK)
             {
-                Application.Run(new Form1());
+                Application.Run(new MainForm());
             }
         }
     }

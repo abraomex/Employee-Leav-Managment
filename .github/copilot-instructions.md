@@ -1,5 +1,10 @@
 # Copilot Instructions
 
+## General Guidelines
+- Use clean, simple code with no inline comments.
+- Avoid boilerplate and duplicate or unnecessary files.
+- Apply changes only to the requested area.
+
 ## Project Guidelines
 - On the Approvals page, keep only the status and department dropdown filters; employees should be displayed as table rows, not an employee dropdown. The employee search box should be functional.
 - Changes may be made to the page specifically requested by the user. Only modify the specifically requested page and avoid blind or unrelated code changes; inspect the existing implementation before applying targeted fixes.
