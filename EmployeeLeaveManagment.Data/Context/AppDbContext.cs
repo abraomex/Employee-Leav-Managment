@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using EmployeeLeaveManagment.Data.Configurations;
 using EmployeeLeaveManagment.Data.Entities;
 
 namespace EmployeeLeaveManagment.Data.Context
@@ -22,10 +23,19 @@ namespace EmployeeLeaveManagment.Data.Context
         public DbSet<ApprovalStep> ApprovalSteps => Set<ApprovalStep>();
         public DbSet<ApprovalWorkflow> ApprovalWorkflows => Set<ApprovalWorkflow>();
         public DbSet<Clearance> Clearances => Set<Clearance>();
+        public DbSet<ClearanceDepartment> ClearanceDepartments => Set<ClearanceDepartment>();
+        public DbSet<ClearanceItem> ClearanceItems => Set<ClearanceItem>();
         public DbSet<LeaveSetting> LeaveSettings => Set<LeaveSetting>();
         public DbSet<ApprovalSetting> ApprovalSettings => Set<ApprovalSetting>();
         public DbSet<ClearanceSetting> ClearanceSettings => Set<ClearanceSetting>();
         public DbSet<LeaveBalance> LeaveBalances => Set<LeaveBalance>();
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+            SeedData.Seed(modelBuilder);
+        }
     }
 }
