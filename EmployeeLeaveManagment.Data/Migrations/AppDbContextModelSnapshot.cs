@@ -302,7 +302,7 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     b.HasIndex("LeaveTypeId");
 
-                    b.ToTable("LeaveEntitlement");
+                    b.ToTable("LeaveEntitlements");
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.LeaveRequest", b =>
@@ -342,7 +342,7 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     b.HasIndex("LeaveTypeId");
 
-                    b.ToTable("LeaveRequest");
+                    b.ToTable("LeaveRequests");
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.LeaveType", b =>
@@ -372,7 +372,7 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("LeaveType");
+                    b.ToTable("LeaveTypes");
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Permission", b =>
@@ -394,7 +394,7 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("Permission");
+                    b.ToTable("Permissions");
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Role", b =>
