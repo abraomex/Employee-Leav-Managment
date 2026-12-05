@@ -10,8 +10,11 @@ namespace EmployeeLeaveManagment.Desktop
     {
         private Form? activeForm = null;
 
-        public MainForm()
+        public ApiClient ApiClient { get; }
+
+        public MainForm(ApiClient apiClient)
         {
+            ApiClient = apiClient;
             InitializeComponent();
         }
 
