@@ -58,6 +58,50 @@ public class LeaveRequestService : ILeaveRequestService
     {
         int days = (dto.EndDate.Date - dto.StartDate.Date).Days + 1;
 
+        ApprovalWorkflow? workflow = await _context.ApprovalWorkflows
+            .Include(item => item.Steps)
+            .Where(item => item.Steps.Any())
+            .OrderBy(item => item.Id)
+            .FirstOrDefaultAsync();
+
+        if (workflow is null)
+        {
+            return false;
+        }
+
+        List<ApprovalStep> steps = workflow.Steps
+            .OrderBy(step => step.StepNumber)
+            .ToList();
+
+        if (!workflow.IsParallel)
+        {
+            steps = steps.Take(1).ToList();
+        }
+
+        List<Approval> approvals = new();
+
+        foreach (ApprovalStep step in steps)
+        {
+            int approverId = await _context.Users
+                .Where(user => user.IsActive && user.UserRoles.Any(userRole =>
+                    userRole.RoleId == step.RoleId && userRole.Role.IsActive))
+                .Select(user => user.Id)
+                .FirstOrDefaultAsync();
+
+            if (approverId == 0)
+            {
+                return false;
+            }
+
+            approvals.Add(new Approval
+            {
+                ApproverId = approverId,
+                ApprovalStepId = step.Id,
+                Status = "Pending",
+                Comments = string.Empty
+            });
+        }
+
         LeaveRequest request = new()
         {
             RequestNumber = $"LR{DateTime.Now:yyyyMMddHHmmss}",
@@ -66,10 +110,16 @@ public class LeaveRequestService : ILeaveRequestService
             StartDate = dto.StartDate,
             EndDate = dto.EndDate,
             Days = days,
-            Status = "Submitted"
+            Status = "Pending Approval"
         };
 
         await _context.LeaveRequests.AddAsync(request);
+        foreach (Approval approval in approvals)
+        {
+            approval.LeaveRequest = request;
+        }
+
+        await _context.Approvals.AddRangeAsync(approvals);
         return await _context.SaveChangesAsync() > 0;
     }
 

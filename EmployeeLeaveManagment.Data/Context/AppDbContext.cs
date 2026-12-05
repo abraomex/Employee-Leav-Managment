@@ -18,5 +18,8 @@ namespace EmployeeLeaveManagment.Data.Context
         public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
         public DbSet<LeaveEntitlement> LeaveEntitlements => Set<LeaveEntitlement>();
         public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
+        public DbSet<ApprovalWorkflow> ApprovalWorkflows => Set<ApprovalWorkflow>();
+        public DbSet<ApprovalStep> ApprovalSteps => Set<ApprovalStep>();
+        public DbSet<Approval> Approvals => Set<Approval>();
     }
 }
