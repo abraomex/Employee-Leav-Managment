@@ -84,7 +84,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             button1.TabIndex = 12;
             button1.Text = "New Role";
             button1.UseVisualStyleBackColor = true;
-            button1.Click += button1_Click;
             // 
             // Column1
             // 

@@ -10,6 +10,9 @@ public class EmployeeDto
     public string Gender { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string PhoneNumber { get; set; } = string.Empty;
+    public string JobTitle { get; set; } = string.Empty;
+    public DateTime? HireDate { get; set; }
+    public string Status { get; set; } = string.Empty;
     public int DepartmentId { get; set; }
     public string DepartmentName { get; set; } = string.Empty;
 }
@@ -30,6 +33,14 @@ public class CreateEmployeeDto
 
     [StringLength(30)]
     public string PhoneNumber { get; set; } = string.Empty;
+
+    [StringLength(100)]
+    public string JobTitle { get; set; } = string.Empty;
+
+    public DateTime? HireDate { get; set; }
+
+    [Required, StringLength(30)]
+    public string Status { get; set; } = "Active";
 
     [Range(1, int.MaxValue)]
     public int DepartmentId { get; set; }

@@ -33,7 +33,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
                 foreach (DepartmentDto department in departments)
                 {
-                    dataGridView1.Rows.Add(department.Code, department.Name, department.HeadName, department.ActivePersonnel, "View");
+                    dataGridView1.Rows.Add(department.Code, department.Name, department.ManagerEmployeeName, department.EmployeeCount, "View");
                 }
             }
             catch (Exception)
@@ -73,9 +73,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             bool created = await apiClient.CreateDepartmentAsync(new CreateDepartmentDto
             {
                 Code = addDepartment.Code,
-                Name = addDepartment.DepartmentName,
-                HeadName = addDepartment.HeadName,
-                ActivePersonnel = addDepartment.ActivePersonnel
+                Name = addDepartment.DepartmentName
             });
 
             if (created)

@@ -25,6 +25,9 @@ public class LeaveBalanceService : ILeaveBalanceService
                 LeaveTypeId = balance.LeaveTypeId,
                 LeaveTypeName = balance.LeaveType.Name,
                 Year = balance.Year,
+                BaseDays = balance.BaseDays,
+                CarryDays = balance.CarryDays,
+                BonusDays = balance.BonusDays,
                 TotalDays = balance.TotalDays,
                 UsedDays = balance.UsedDays,
                 RemainingDays = balance.RemainingDays
@@ -44,6 +47,9 @@ public class LeaveBalanceService : ILeaveBalanceService
                 LeaveTypeId = balance.LeaveTypeId,
                 LeaveTypeName = balance.LeaveType.Name,
                 Year = balance.Year,
+                BaseDays = balance.BaseDays,
+                CarryDays = balance.CarryDays,
+                BonusDays = balance.BonusDays,
                 TotalDays = balance.TotalDays,
                 UsedDays = balance.UsedDays,
                 RemainingDays = balance.RemainingDays
@@ -63,6 +69,9 @@ public class LeaveBalanceService : ILeaveBalanceService
                 LeaveTypeId = balance.LeaveTypeId,
                 LeaveTypeName = balance.LeaveType.Name,
                 Year = balance.Year,
+                BaseDays = balance.BaseDays,
+                CarryDays = balance.CarryDays,
+                BonusDays = balance.BonusDays,
                 TotalDays = balance.TotalDays,
                 UsedDays = balance.UsedDays,
                 RemainingDays = balance.RemainingDays

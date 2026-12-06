@@ -1,16 +1,17 @@
-namespace EmployeeLeaveManagment.Data.Entities;
+namespace EmployeeLeaveManagment.Desktop.DTOs;
 
-public class LeaveEntitlement
+public class LeaveBalanceDto
 {
     public int Id { get; set; }
     public int EmployeeId { get; set; }
-    public Employee Employee { get; set; } = null!;
+    public string EmployeeName { get; set; } = string.Empty;
     public int LeaveTypeId { get; set; }
-    public LeaveType LeaveType { get; set; } = null!;
+    public string LeaveTypeName { get; set; } = string.Empty;
     public int Year { get; set; }
     public int BaseDays { get; set; }
     public int CarryDays { get; set; }
     public int BonusDays { get; set; }
     public int TotalDays { get; set; }
     public int UsedDays { get; set; }
+    public int RemainingDays { get; set; }
 }

@@ -13,8 +13,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(user => user.PasswordHash).IsRequired().HasMaxLength(255);
         builder.HasIndex(user => user.UserName).IsUnique();
         builder.HasOne(user => user.Employee)
-            .WithMany(employee => employee.Users)
-            .HasForeignKey(user => user.EmployeeId);
+            .WithOne(employee => employee.User)
+            .HasForeignKey<User>(user => user.EmployeeId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasIndex(user => user.EmployeeId).IsUnique();
     }
 }
 
@@ -48,9 +50,22 @@ public class PermissionConfiguration : IEntityTypeConfiguration<Permission>
     public void Configure(EntityTypeBuilder<Permission> builder)
     {
         builder.HasKey(permission => permission.Id);
+        builder.Property(permission => permission.Code).IsRequired().HasMaxLength(100);
         builder.Property(permission => permission.Name).IsRequired().HasMaxLength(100);
-        builder.HasOne(permission => permission.Role)
-            .WithMany(role => role.Permissions)
-            .HasForeignKey(permission => permission.RoleId);
+        builder.HasIndex(permission => permission.Code).IsUnique();
+    }
+}
+
+public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermission>
+{
+    public void Configure(EntityTypeBuilder<RolePermission> builder)
+    {
+        builder.HasKey(rolePermission => new { rolePermission.RoleId, rolePermission.PermissionId });
+        builder.HasOne(rolePermission => rolePermission.Role)
+            .WithMany(role => role.RolePermissions)
+            .HasForeignKey(rolePermission => rolePermission.RoleId);
+        builder.HasOne(rolePermission => rolePermission.Permission)
+            .WithMany(permission => permission.RolePermissions)
+            .HasForeignKey(rolePermission => rolePermission.PermissionId);
     }
 }

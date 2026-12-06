@@ -16,84 +16,30 @@ namespace EmployeeLeaveManagment.API.Controllers
             _configurationService = configurationService;
         }
 
-        [HttpGet("leave-settings")]
-        public async Task<ActionResult<List<LeaveSettingDto>>> GetLeaveSettings()
+        [HttpGet("{category}")]
+        public async Task<ActionResult<List<SettingDto>>> GetSettings(string category)
         {
-            return Ok(await _configurationService.GetLeaveSettingsAsync());
+            return Ok(await _configurationService.GetSettingsAsync(category));
         }
 
-        [HttpPost("leave-settings")]
-        public async Task<IActionResult> CreateLeaveSetting(SettingInputDto dto)
+        [HttpPost("{category}")]
+        public async Task<IActionResult> CreateSetting(string category, SettingInputDto dto)
         {
-            bool created = await _configurationService.CreateLeaveSettingAsync(dto);
+            bool created = await _configurationService.CreateSettingAsync(category, dto);
             return created ? Ok() : BadRequest();
         }
 
-        [HttpPut("leave-settings/{id}")]
-        public async Task<IActionResult> UpdateLeaveSetting(int id, SettingInputDto dto)
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateSetting(int id, SettingInputDto dto)
         {
-            bool updated = await _configurationService.UpdateLeaveSettingAsync(id, dto);
+            bool updated = await _configurationService.UpdateSettingAsync(id, dto);
             return updated ? NoContent() : NotFound();
         }
 
-        [HttpDelete("leave-settings/{id}")]
-        public async Task<IActionResult> DeleteLeaveSetting(int id)
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteSetting(int id)
         {
-            bool deleted = await _configurationService.DeleteLeaveSettingAsync(id);
-            return deleted ? NoContent() : NotFound();
-        }
-
-        [HttpGet("approval-settings")]
-        public async Task<ActionResult<List<ApprovalSettingDto>>> GetApprovalSettings()
-        {
-            return Ok(await _configurationService.GetApprovalSettingsAsync());
-        }
-
-        [HttpPost("approval-settings")]
-        public async Task<IActionResult> CreateApprovalSetting(SettingInputDto dto)
-        {
-            bool created = await _configurationService.CreateApprovalSettingAsync(dto);
-            return created ? Ok() : BadRequest();
-        }
-
-        [HttpPut("approval-settings/{id}")]
-        public async Task<IActionResult> UpdateApprovalSetting(int id, SettingInputDto dto)
-        {
-            bool updated = await _configurationService.UpdateApprovalSettingAsync(id, dto);
-            return updated ? NoContent() : NotFound();
-        }
-
-        [HttpDelete("approval-settings/{id}")]
-        public async Task<IActionResult> DeleteApprovalSetting(int id)
-        {
-            bool deleted = await _configurationService.DeleteApprovalSettingAsync(id);
-            return deleted ? NoContent() : NotFound();
-        }
-
-        [HttpGet("clearance-settings")]
-        public async Task<ActionResult<List<ClearanceSettingDto>>> GetClearanceSettings()
-        {
-            return Ok(await _configurationService.GetClearanceSettingsAsync());
-        }
-
-        [HttpPost("clearance-settings")]
-        public async Task<IActionResult> CreateClearanceSetting(SettingInputDto dto)
-        {
-            bool created = await _configurationService.CreateClearanceSettingAsync(dto);
-            return created ? Ok() : BadRequest();
-        }
-
-        [HttpPut("clearance-settings/{id}")]
-        public async Task<IActionResult> UpdateClearanceSetting(int id, SettingInputDto dto)
-        {
-            bool updated = await _configurationService.UpdateClearanceSettingAsync(id, dto);
-            return updated ? NoContent() : NotFound();
-        }
-
-        [HttpDelete("clearance-settings/{id}")]
-        public async Task<IActionResult> DeleteClearanceSetting(int id)
-        {
-            bool deleted = await _configurationService.DeleteClearanceSettingAsync(id);
+            bool deleted = await _configurationService.DeleteSettingAsync(id);
             return deleted ? NoContent() : NotFound();
         }
     }

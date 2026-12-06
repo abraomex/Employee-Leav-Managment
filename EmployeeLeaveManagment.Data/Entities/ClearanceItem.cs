@@ -7,4 +7,5 @@ public class ClearanceItem
     public ClearanceDepartment ClearanceDepartment { get; set; } = null!;
     public string Name { get; set; } = string.Empty;
     public bool IsRequired { get; set; }
+    public ICollection<ClearanceItemStatus> ItemStatuses { get; set; } = new List<ClearanceItemStatus>();
 }

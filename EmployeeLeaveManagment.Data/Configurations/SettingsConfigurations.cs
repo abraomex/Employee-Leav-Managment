@@ -4,33 +4,15 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace EmployeeLeaveManagment.Data.Configurations;
 
-public class LeaveSettingConfiguration : IEntityTypeConfiguration<LeaveSetting>
+public class SettingConfiguration : IEntityTypeConfiguration<Setting>
 {
-    public void Configure(EntityTypeBuilder<LeaveSetting> builder)
+    public void Configure(EntityTypeBuilder<Setting> builder)
     {
         builder.HasKey(setting => setting.Id);
+        builder.Property(setting => setting.Category).IsRequired().HasMaxLength(50);
         builder.Property(setting => setting.Name).IsRequired().HasMaxLength(100);
         builder.Property(setting => setting.Value).IsRequired().HasMaxLength(500);
-    }
-}
-
-public class ApprovalSettingConfiguration : IEntityTypeConfiguration<ApprovalSetting>
-{
-    public void Configure(EntityTypeBuilder<ApprovalSetting> builder)
-    {
-        builder.HasKey(setting => setting.Id);
-        builder.Property(setting => setting.Name).IsRequired().HasMaxLength(100);
-        builder.Property(setting => setting.Value).IsRequired().HasMaxLength(500);
-    }
-}
-
-public class ClearanceSettingConfiguration : IEntityTypeConfiguration<ClearanceSetting>
-{
-    public void Configure(EntityTypeBuilder<ClearanceSetting> builder)
-    {
-        builder.HasKey(setting => setting.Id);
-        builder.Property(setting => setting.Name).IsRequired().HasMaxLength(100);
-        builder.Property(setting => setting.Value).IsRequired().HasMaxLength(500);
+        builder.HasIndex(setting => new { setting.Category, setting.Name }).IsUnique();
     }
 }
 

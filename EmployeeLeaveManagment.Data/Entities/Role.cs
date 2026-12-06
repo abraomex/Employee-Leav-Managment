@@ -7,6 +7,6 @@ public class Role
     public string Key { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
     public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
-    public ICollection<Permission> Permissions { get; set; } = new List<Permission>();
-    public ICollection<ApprovalWorkflow> ApprovalWorkflows { get; set; } = new List<ApprovalWorkflow>();
+    public ICollection<RolePermission> RolePermissions { get; set; } = new List<RolePermission>();
+    public ICollection<ApprovalStep> ApprovalSteps { get; set; } = new List<ApprovalStep>();
 }

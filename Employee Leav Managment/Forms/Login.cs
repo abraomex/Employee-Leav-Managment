@@ -35,6 +35,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                     return;
                 }
 
+                apiClient.CurrentLogin = result;
                 DialogResult = DialogResult.OK;
                 Close();
             }

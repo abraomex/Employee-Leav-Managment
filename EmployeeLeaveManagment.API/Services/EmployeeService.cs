@@ -26,6 +26,9 @@ public class EmployeeService : IEmployeeService
                 Gender = employee.Gender,
                 Email = employee.Email,
                 PhoneNumber = employee.PhoneNumber,
+                JobTitle = employee.JobTitle,
+                HireDate = employee.HireDate,
+                Status = employee.Status,
                 DepartmentId = employee.DepartmentId,
                 DepartmentName = employee.Department.Name
             })
@@ -44,6 +47,9 @@ public class EmployeeService : IEmployeeService
                 Gender = employee.Gender,
                 Email = employee.Email,
                 PhoneNumber = employee.PhoneNumber,
+                JobTitle = employee.JobTitle,
+                HireDate = employee.HireDate,
+                Status = employee.Status,
                 DepartmentId = employee.DepartmentId,
                 DepartmentName = employee.Department.Name
             })
@@ -59,6 +65,9 @@ public class EmployeeService : IEmployeeService
             Gender = dto.Gender,
             Email = dto.Email,
             PhoneNumber = dto.PhoneNumber,
+            JobTitle = dto.JobTitle,
+            HireDate = dto.HireDate,
+            Status = dto.Status,
             DepartmentId = dto.DepartmentId
         };
 
@@ -80,6 +89,9 @@ public class EmployeeService : IEmployeeService
         employee.Gender = dto.Gender;
         employee.Email = dto.Email;
         employee.PhoneNumber = dto.PhoneNumber;
+        employee.JobTitle = dto.JobTitle;
+        employee.HireDate = dto.HireDate;
+        employee.Status = dto.Status;
         employee.DepartmentId = dto.DepartmentId;
 
         return await _context.SaveChangesAsync() > 0;

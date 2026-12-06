@@ -16,6 +16,8 @@ namespace EmployeeLeaveManagment.Desktop
             _httpClient = httpClient;
         }
 
+        public LoginResponseDto? CurrentLogin { get; set; }
+
         // ================= AUTH =================
 
         public async Task<LoginResponseDto?> LoginAsync(LoginDto loginDto)
@@ -200,35 +202,18 @@ namespace EmployeeLeaveManagment.Desktop
             return response.IsSuccessStatusCode;
         }
 
-        // ================= LEAVE ENTITLEMENTS =================
+        // ================= LEAVE BALANCES =================
 
-        public async Task<List<LeaveEntitlementDto>> GetAllLeaveEntitlementsAsync()
+        public async Task<List<LeaveBalanceDto>> GetAllLeaveBalancesAsync()
         {
-            return await _httpClient.GetFromJsonAsync<List<LeaveEntitlementDto>>("api/leaveentitlements")
-                   ?? new List<LeaveEntitlementDto>();
+            return await _httpClient.GetFromJsonAsync<List<LeaveBalanceDto>>("api/leavebalances")
+                   ?? new List<LeaveBalanceDto>();
         }
 
-        public async Task<LeaveEntitlementDto?> GetLeaveEntitlementByIdAsync(int id)
+        public async Task<List<LeaveBalanceDto>> GetLeaveBalancesByEmployeeIdAsync(int employeeId)
         {
-            return await _httpClient.GetFromJsonAsync<LeaveEntitlementDto>($"api/leaveentitlements/{id}");
-        }
-
-        public async Task<bool> CreateLeaveEntitlementAsync(CreateLeaveEntitlementDto entitlementDto)
-        {
-            var response = await _httpClient.PostAsJsonAsync("api/leaveentitlements", entitlementDto);
-            return response.IsSuccessStatusCode;
-        }
-
-        public async Task<bool> UpdateLeaveEntitlementAsync(int id, CreateLeaveEntitlementDto entitlementDto)
-        {
-            var response = await _httpClient.PutAsJsonAsync($"api/leaveentitlements/{id}", entitlementDto);
-            return response.IsSuccessStatusCode;
-        }
-
-        public async Task<bool> DeleteLeaveEntitlementAsync(int id)
-        {
-            var response = await _httpClient.DeleteAsync($"api/leaveentitlements/{id}");
-            return response.IsSuccessStatusCode;
+            return await _httpClient.GetFromJsonAsync<List<LeaveBalanceDto>>($"api/leavebalances/employee/{employeeId}")
+                   ?? new List<LeaveBalanceDto>();
         }
 
         // ================= LEAVE REQUESTS =================
@@ -259,6 +244,162 @@ namespace EmployeeLeaveManagment.Desktop
         public async Task<bool> DeleteLeaveRequestAsync(int id)
         {
             var response = await _httpClient.DeleteAsync($"api/leaverequests/{id}");
+            return response.IsSuccessStatusCode;
+        }
+
+        // ================= USERS =================
+
+        public async Task<List<UserDto>> GetAllUsersAsync()
+        {
+            return await _httpClient.GetFromJsonAsync<List<UserDto>>("api/users")
+                   ?? new List<UserDto>();
+        }
+
+        public async Task<bool> CreateUserAsync(CreateUserDto userDto)
+        {
+            var response = await _httpClient.PostAsJsonAsync("api/users", userDto);
+            return response.IsSuccessStatusCode;
+        }
+
+        public async Task<bool> DeleteUserAsync(int id)
+        {
+            var response = await _httpClient.DeleteAsync($"api/users/{id}");
+            return response.IsSuccessStatusCode;
+        }
+
+        // ================= APPROVAL WORKFLOWS =================
+
+        public async Task<List<ApprovalWorkflowDto>> GetAllApprovalWorkflowsAsync()
+        {
+            return await _httpClient.GetFromJsonAsync<List<ApprovalWorkflowDto>>("api/approvalworkflows")
+                   ?? new List<ApprovalWorkflowDto>();
+        }
+
+        public async Task<bool> CreateApprovalWorkflowAsync(CreateApprovalWorkflowDto workflowDto)
+        {
+            var response = await _httpClient.PostAsJsonAsync("api/approvalworkflows", workflowDto);
+            return response.IsSuccessStatusCode;
+        }
+
+        public async Task<bool> UpdateApprovalWorkflowAsync(int id, UpdateApprovalWorkflowDto workflowDto)
+        {
+            var response = await _httpClient.PutAsJsonAsync($"api/approvalworkflows/{id}", workflowDto);
+            return response.IsSuccessStatusCode;
+        }
+
+        public async Task<bool> DeleteApprovalWorkflowAsync(int id)
+        {
+            var response = await _httpClient.DeleteAsync($"api/approvalworkflows/{id}");
+            return response.IsSuccessStatusCode;
+        }
+
+        public async Task<List<ApprovalStepDto>> GetApprovalStepsByWorkflowAsync(int workflowId)
+        {
+            return await _httpClient.GetFromJsonAsync<List<ApprovalStepDto>>($"api/approvalsteps/workflow/{workflowId}")
+                   ?? new List<ApprovalStepDto>();
+        }
+
+        public async Task<bool> CreateApprovalStepAsync(CreateApprovalStepDto stepDto)
+        {
+            var response = await _httpClient.PostAsJsonAsync("api/approvalsteps", stepDto);
+            return response.IsSuccessStatusCode;
+        }
+
+        public async Task<bool> DeleteApprovalStepAsync(int id)
+        {
+            var response = await _httpClient.DeleteAsync($"api/approvalsteps/{id}");
+            return response.IsSuccessStatusCode;
+        }
+
+        // ================= APPROVALS =================
+
+        public async Task<List<ApprovalDto>> GetAllApprovalsAsync()
+        {
+            return await _httpClient.GetFromJsonAsync<List<ApprovalDto>>("api/approvals")
+                   ?? new List<ApprovalDto>();
+        }
+
+        public async Task<List<ApprovalDto>> GetApprovalsByLeaveRequestIdAsync(int leaveRequestId)
+        {
+            return await _httpClient.GetFromJsonAsync<List<ApprovalDto>>($"api/approvals/leave-request/{leaveRequestId}")
+                   ?? new List<ApprovalDto>();
+        }
+
+        public async Task<bool> UpdateApprovalAsync(int id, UpdateApprovalDto approvalDto)
+        {
+            var response = await _httpClient.PutAsJsonAsync($"api/approvals/{id}", approvalDto);
+            return response.IsSuccessStatusCode;
+        }
+
+        // ================= CLEARANCES =================
+
+        public async Task<List<ClearanceDto>> GetAllClearancesAsync()
+        {
+            return await _httpClient.GetFromJsonAsync<List<ClearanceDto>>("api/clearances")
+                   ?? new List<ClearanceDto>();
+        }
+
+        public async Task<bool> CreateClearanceAsync(CreateClearanceDto clearanceDto)
+        {
+            var response = await _httpClient.PostAsJsonAsync("api/clearances", clearanceDto);
+            return response.IsSuccessStatusCode;
+        }
+
+        public async Task<bool> UpdateClearanceAsync(int id, UpdateClearanceDto clearanceDto)
+        {
+            var response = await _httpClient.PutAsJsonAsync($"api/clearances/{id}", clearanceDto);
+            return response.IsSuccessStatusCode;
+        }
+
+        public async Task<bool> DeleteClearanceAsync(int id)
+        {
+            var response = await _httpClient.DeleteAsync($"api/clearances/{id}");
+            return response.IsSuccessStatusCode;
+        }
+
+        // ================= CLEARANCE DEPARTMENTS =================
+
+        public async Task<List<ClearanceDepartmentDto>> GetAllClearanceDepartmentsAsync()
+        {
+            return await _httpClient.GetFromJsonAsync<List<ClearanceDepartmentDto>>("api/clearancedepartments")
+                   ?? new List<ClearanceDepartmentDto>();
+        }
+
+        public async Task<bool> CreateClearanceDepartmentAsync(CreateClearanceDepartmentDto departmentDto)
+        {
+            var response = await _httpClient.PostAsJsonAsync("api/clearancedepartments", departmentDto);
+            return response.IsSuccessStatusCode;
+        }
+
+        public async Task<bool> AddClearanceItemAsync(int clearanceDepartmentId, CreateClearanceItemDto itemDto)
+        {
+            var response = await _httpClient.PostAsJsonAsync($"api/clearancedepartments/{clearanceDepartmentId}/items", itemDto);
+            return response.IsSuccessStatusCode;
+        }
+
+        // ================= SETTINGS =================
+
+        public async Task<List<SettingDto>> GetSettingsAsync(string category)
+        {
+            return await _httpClient.GetFromJsonAsync<List<SettingDto>>($"api/configuration/{category}")
+                   ?? new List<SettingDto>();
+        }
+
+        public async Task<bool> CreateSettingAsync(string category, SettingInputDto settingDto)
+        {
+            var response = await _httpClient.PostAsJsonAsync($"api/configuration/{category}", settingDto);
+            return response.IsSuccessStatusCode;
+        }
+
+        public async Task<bool> UpdateSettingAsync(int id, SettingInputDto settingDto)
+        {
+            var response = await _httpClient.PutAsJsonAsync($"api/configuration/{id}", settingDto);
+            return response.IsSuccessStatusCode;
+        }
+
+        public async Task<bool> DeleteSettingAsync(int id)
+        {
+            var response = await _httpClient.DeleteAsync($"api/configuration/{id}");
             return response.IsSuccessStatusCode;
         }
     }

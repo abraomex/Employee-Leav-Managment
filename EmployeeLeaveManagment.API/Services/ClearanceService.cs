@@ -22,14 +22,14 @@ public class ClearanceService : IClearanceService
             {
                 Id = clearance.Id,
                 ClearanceNumber = clearance.ClearanceNumber,
-                EmployeeId = clearance.EmployeeId,
-                EmployeeName = clearance.Employee.FullName,
+                EmployeeName = clearance.LeaveRequest.Employee.FullName,
                 LeaveRequestId = clearance.LeaveRequestId,
                 ClearanceDepartmentId = clearance.ClearanceDepartmentId,
-                ClearanceDepartmentName = clearance.ClearanceDepartment.Name,
+                ClearanceDepartmentName = clearance.ClearanceDepartment.Department.Name,
                 Status = clearance.Status,
                 Comments = clearance.Comments,
-                CompletedAt = clearance.CompletedAt
+                CompletedAt = clearance.CompletedAt,
+                CompletedByUserId = clearance.CompletedByUserId
             })
             .ToListAsync();
     }
@@ -42,14 +42,14 @@ public class ClearanceService : IClearanceService
             {
                 Id = clearance.Id,
                 ClearanceNumber = clearance.ClearanceNumber,
-                EmployeeId = clearance.EmployeeId,
-                EmployeeName = clearance.Employee.FullName,
+                EmployeeName = clearance.LeaveRequest.Employee.FullName,
                 LeaveRequestId = clearance.LeaveRequestId,
                 ClearanceDepartmentId = clearance.ClearanceDepartmentId,
-                ClearanceDepartmentName = clearance.ClearanceDepartment.Name,
+                ClearanceDepartmentName = clearance.ClearanceDepartment.Department.Name,
                 Status = clearance.Status,
                 Comments = clearance.Comments,
-                CompletedAt = clearance.CompletedAt
+                CompletedAt = clearance.CompletedAt,
+                CompletedByUserId = clearance.CompletedByUserId
             })
             .FirstOrDefaultAsync();
     }
@@ -59,7 +59,6 @@ public class ClearanceService : IClearanceService
         Clearance clearance = new()
         {
             ClearanceNumber = $"CLR{DateTime.Now:yyyyMMddHHmmss}",
-            EmployeeId = dto.EmployeeId,
             LeaveRequestId = dto.LeaveRequestId,
             ClearanceDepartmentId = dto.ClearanceDepartmentId,
             Status = "Pending Clearance",
@@ -82,12 +81,43 @@ public class ClearanceService : IClearanceService
         clearance.Status = dto.Status;
         clearance.Comments = dto.Comments;
 
-        if (string.Equals(dto.Status, "Completed", StringComparison.OrdinalIgnoreCase))
+        if (dto.CompletedByUserId.HasValue && dto.CompletedByUserId.Value > 0)
         {
-            clearance.CompletedAt = DateTime.UtcNow;
+            clearance.CompletedByUserId = dto.CompletedByUserId;
         }
 
-        return await _context.SaveChangesAsync() > 0;
+        if (string.Equals(dto.Status, "Completed", StringComparison.OrdinalIgnoreCase))
+        {
+            clearance.CompletedAt ??= DateTime.UtcNow;
+        }
+        else
+        {
+            clearance.CompletedAt = null;
+            clearance.CompletedByUserId = null;
+        }
+
+        await _context.SaveChangesAsync();
+
+        LeaveRequest? request = await _context.LeaveRequests
+            .Include(item => item.Clearances)
+            .FirstOrDefaultAsync(item => item.Id == clearance.LeaveRequestId);
+
+        if (request is null)
+        {
+            return true;
+        }
+
+        bool allCompleted = request.Clearances.Count > 0
+            && request.Clearances.All(item => string.Equals(item.Status, "Completed", StringComparison.OrdinalIgnoreCase));
+
+        if (allCompleted)
+        {
+            request.Status = "Completed";
+            request.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+        }
+
+        return true;
     }
 
     public async Task<bool> DeleteAsync(int id)

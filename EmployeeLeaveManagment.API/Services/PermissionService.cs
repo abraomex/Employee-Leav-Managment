@@ -21,7 +21,7 @@ public class PermissionService : IPermissionService
             .Select(permission => new PermissionDto
             {
                 Id = permission.Id,
-                RoleId = permission.RoleId,
+                Code = permission.Code,
                 Name = permission.Name
             })
             .ToListAsync();
@@ -29,13 +29,13 @@ public class PermissionService : IPermissionService
 
     public async Task<List<PermissionDto>> GetByRoleIdAsync(int roleId)
     {
-        return await _context.Permissions
-            .Where(permission => permission.RoleId == roleId)
-            .Select(permission => new PermissionDto
+        return await _context.RolePermissions
+            .Where(rolePermission => rolePermission.RoleId == roleId)
+            .Select(rolePermission => new PermissionDto
             {
-                Id = permission.Id,
-                RoleId = permission.RoleId,
-                Name = permission.Name
+                Id = rolePermission.Permission.Id,
+                Code = rolePermission.Permission.Code,
+                Name = rolePermission.Permission.Name
             })
             .ToListAsync();
     }
@@ -44,7 +44,7 @@ public class PermissionService : IPermissionService
     {
         Permission permission = new()
         {
-            RoleId = dto.RoleId,
+            Code = dto.Code,
             Name = dto.Name
         };
 

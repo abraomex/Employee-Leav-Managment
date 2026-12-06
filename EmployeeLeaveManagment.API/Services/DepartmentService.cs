@@ -23,8 +23,9 @@ public class DepartmentService : IDepartmentService
                 Id = department.Id,
                 Code = department.Code,
                 Name = department.Name,
-                HeadName = department.HeadName,
-                ActivePersonnel = department.ActivePersonnel
+                ManagerEmployeeId = department.ManagerEmployeeId,
+                ManagerEmployeeName = department.ManagerEmployee != null ? department.ManagerEmployee.FullName : string.Empty,
+                EmployeeCount = department.Employees.Count
             })
             .ToListAsync();
     }
@@ -38,8 +39,9 @@ public class DepartmentService : IDepartmentService
                 Id = department.Id,
                 Code = department.Code,
                 Name = department.Name,
-                HeadName = department.HeadName,
-                ActivePersonnel = department.ActivePersonnel
+                ManagerEmployeeId = department.ManagerEmployeeId,
+                ManagerEmployeeName = department.ManagerEmployee != null ? department.ManagerEmployee.FullName : string.Empty,
+                EmployeeCount = department.Employees.Count
             })
             .FirstOrDefaultAsync();
     }
@@ -50,8 +52,7 @@ public class DepartmentService : IDepartmentService
         {
             Code = dto.Code,
             Name = dto.Name,
-            HeadName = dto.HeadName,
-            ActivePersonnel = dto.ActivePersonnel
+            ManagerEmployeeId = dto.ManagerEmployeeId
         };
 
         await _context.Departments.AddAsync(department);
@@ -69,8 +70,7 @@ public class DepartmentService : IDepartmentService
 
         department.Code = dto.Code;
         department.Name = dto.Name;
-        department.HeadName = dto.HeadName;
-        department.ActivePersonnel = dto.ActivePersonnel;
+        department.ManagerEmployeeId = dto.ManagerEmployeeId;
 
         await _context.SaveChangesAsync();
         return true;

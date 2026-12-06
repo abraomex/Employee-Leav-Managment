@@ -1,42 +1,94 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using EmployeeLeaveManagment.Desktop.DTOs;
 
 namespace EmployeeLeaveManagment.Desktop.Forms
 {
     public partial class Reports : Form
     {
-        public Reports()
+        private readonly ApiClient apiClient;
+
+        public Reports(ApiClient apiClient)
         {
+            this.apiClient = apiClient;
             InitializeComponent();
 
-            compStatus.Items.Insert(0, "All departments");
-            compStatus.SelectedIndex = 0;
             comboBox2.SelectedIndex = 0;
-            comboBox1.SelectedIndex = 0;
-
-            AddReportRow("EMP001", "Employee 1", "Female", "Engineering", "Anual Vacation Leave", "20", "2", "0", "22", "3", "14%");
-            AddReportRow("EMP002", "Employee 2", "Male", "Finance & Accounting", "Medical / Sick leave", "10", "0", "1", "11", "2", "18%");
-            AddReportRow("EMP003", "Employee 3", "Female", "Human Resource", "Maternity / Parental", "90", "0", "0", "90", "30", "33%");
-            AddReportRow("EMP004", "Employee 4", "Male", "Legal & Compliance", "Study", "15", "1", "0", "16", "4", "25%");
-            AddReportRow("EMP005", "Employee 5", "Female", "Operation & Logestics", "Anual Vacation Leave", "20", "3", "1", "24", "5", "21%");
 
             textBox1.TextChanged += ReportFilterChanged;
             compStatus.SelectedIndexChanged += ReportFilterChanged;
             comboBox2.SelectedIndexChanged += ReportFilterChanged;
             comboBox1.SelectedIndexChanged += ReportFilterChanged;
             button1.Click += ExportButton_Click;
+            Load += Reports_Load;
         }
 
-        private void AddReportRow(string employeeCode, string name, string gender, string department, string leaveType, string baseDays, string carryDays, string bonusDays, string totalDays, string usedDays, string utilization)
+        private async void Reports_Load(object? sender, EventArgs e)
         {
-            dataGridView3.Rows.Add(employeeCode, name, gender, department, leaveType, baseDays, carryDays, bonusDays, totalDays, usedDays, utilization);
+            try
+            {
+                await LoadReportsAsync();
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(this, "Unable to load report data. Is the API running?", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async Task LoadReportsAsync()
+        {
+            var employees = await apiClient.GetAllEmployeesAsync();
+            var balances = await apiClient.GetAllLeaveBalancesAsync();
+            var leaveTypes = await apiClient.GetAllLeaveTypesAsync();
+            Dictionary<int, EmployeeDto> employeeById = employees.ToDictionary(employee => employee.Id);
+
+            compStatus.Items.Clear();
+            compStatus.Items.Add("All departments");
+            foreach (string department in employees
+                .Select(employee => employee.DepartmentName)
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct()
+                .OrderBy(name => name))
+            {
+                compStatus.Items.Add(department);
+            }
+            compStatus.SelectedIndex = 0;
+
+            comboBox1.Items.Clear();
+            comboBox1.Items.Add("All Leave Types");
+            foreach (string leaveType in leaveTypes.Select(leaveType => leaveType.Name))
+            {
+                comboBox1.Items.Add(leaveType);
+            }
+            comboBox1.SelectedIndex = 0;
+
+            dataGridView3.Rows.Clear();
+
+            foreach (LeaveBalanceDto balance in balances)
+            {
+                employeeById.TryGetValue(balance.EmployeeId, out EmployeeDto? employee);
+                string utilization = balance.TotalDays > 0
+                    ? $"{Math.Round(balance.UsedDays * 100.0 / balance.TotalDays)}%"
+                    : "0%";
+
+                dataGridView3.Rows.Add(
+                    employee?.EmployeeCode ?? string.Empty,
+                    balance.EmployeeName,
+                    employee?.Gender ?? string.Empty,
+                    employee?.DepartmentName ?? string.Empty,
+                    balance.LeaveTypeName,
+                    balance.BaseDays,
+                    balance.CarryDays,
+                    balance.BonusDays,
+                    balance.TotalDays,
+                    balance.UsedDays,
+                    utilization);
+            }
         }
 
         private void ReportFilterChanged(object? sender, EventArgs e)

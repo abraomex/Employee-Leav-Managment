@@ -8,6 +8,8 @@ public class ApprovalStepDto
     public int ApprovalWorkflowId { get; set; }
     public int StepNumber { get; set; }
     public string Name { get; set; } = string.Empty;
+    public int RoleId { get; set; }
+    public string RoleName { get; set; } = string.Empty;
 }
 
 public class CreateApprovalStepDto
@@ -20,6 +22,9 @@ public class CreateApprovalStepDto
 
     [Required, StringLength(100)]
     public string Name { get; set; } = string.Empty;
+
+    [Range(1, int.MaxValue)]
+    public int RoleId { get; set; }
 }
 
 public class UpdateApprovalStepDto : CreateApprovalStepDto

@@ -42,7 +42,7 @@ namespace EmployeeLeaveManagment.Desktop
         // Load Dashboard when application starts
         private void Form1_Load(object sender, EventArgs e)
         {
-            OpenView(new Dashbord());
+            OpenView(new Dashbord(ApiClient));
         }
 
        
@@ -71,37 +71,37 @@ namespace EmployeeLeaveManagment.Desktop
 
         private void UserRoles_Click_1(object sender, EventArgs e)
         {
-            OpenView(new User_Roles());
+            OpenView(new User_Roles(ApiClient));
         }
 
         private void LeaveRequests_Click_1(object sender, EventArgs e)
         {
-            OpenView(new Leave_Request());
+            OpenView(new Leave_Request(ApiClient));
         }
 
         private void Approval_Click_1(object sender, EventArgs e)
         {
-            OpenView(new Approvals());
+            OpenView(new Approvals(ApiClient));
         }
 
         private void ClearanceDesk_Click_1(object sender, EventArgs e)
         {
-            OpenView(new Clearance_desk());
+            OpenView(new Clearance_desk(ApiClient));
         }
 
         private void Configuration_Click_1(object sender, EventArgs e)
         {
-            OpenView(new Configration());
+            OpenView(new Configration(ApiClient));
         }
 
         private void Report_Click_1(object sender, EventArgs e)
         {
-            OpenView(new Reports());
+            OpenView(new Reports(ApiClient));
         }
 
         private void dashbord_Click(object sender, EventArgs e)
         {
-            OpenView(new Dashbord());
+            OpenView(new Dashbord(ApiClient));
         }
     }
 }

@@ -6,7 +6,7 @@ public class UserDto
 {
     public int Id { get; set; }
     public string UserName { get; set; } = string.Empty;
-    public int EmployeeId { get; set; }
+    public int? EmployeeId { get; set; }
     public bool IsActive { get; set; }
 }
 
@@ -18,8 +18,7 @@ public class CreateUserDto
     [Required, StringLength(100, MinimumLength = 6)]
     public string Password { get; set; } = string.Empty;
 
-    [Range(1, int.MaxValue)]
-    public int EmployeeId { get; set; }
+    public int? EmployeeId { get; set; }
 }
 
 public class LoginDto

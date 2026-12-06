@@ -23,7 +23,9 @@ public class ApprovalStepService : IApprovalStepService
                 Id = step.Id,
                 ApprovalWorkflowId = step.ApprovalWorkflowId,
                 StepNumber = step.StepNumber,
-                Name = step.Name
+                Name = step.Name,
+                RoleId = step.RoleId,
+                RoleName = step.Role.Name
             })
             .ToListAsync();
     }
@@ -37,7 +39,9 @@ public class ApprovalStepService : IApprovalStepService
                 Id = step.Id,
                 ApprovalWorkflowId = step.ApprovalWorkflowId,
                 StepNumber = step.StepNumber,
-                Name = step.Name
+                Name = step.Name,
+                RoleId = step.RoleId,
+                RoleName = step.Role.Name
             })
             .FirstOrDefaultAsync();
     }
@@ -52,7 +56,9 @@ public class ApprovalStepService : IApprovalStepService
                 Id = step.Id,
                 ApprovalWorkflowId = step.ApprovalWorkflowId,
                 StepNumber = step.StepNumber,
-                Name = step.Name
+                Name = step.Name,
+                RoleId = step.RoleId,
+                RoleName = step.Role.Name
             })
             .ToListAsync();
     }
@@ -63,7 +69,8 @@ public class ApprovalStepService : IApprovalStepService
         {
             ApprovalWorkflowId = dto.ApprovalWorkflowId,
             StepNumber = dto.StepNumber,
-            Name = dto.Name
+            Name = dto.Name,
+            RoleId = dto.RoleId
         };
 
         await _context.ApprovalSteps.AddAsync(step);
@@ -82,6 +89,7 @@ public class ApprovalStepService : IApprovalStepService
         step.ApprovalWorkflowId = dto.ApprovalWorkflowId;
         step.StepNumber = dto.StepNumber;
         step.Name = dto.Name;
+        step.RoleId = dto.RoleId;
 
         return await _context.SaveChangesAsync() > 0;
     }
