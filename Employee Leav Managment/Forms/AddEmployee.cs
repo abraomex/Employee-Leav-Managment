@@ -47,7 +47,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             catch (Exception)
             {
-                MessageBox.Show(this, "Unable to load departments.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to load departments.");
             }
         }
 

@@ -46,7 +46,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             catch (Exception)
             {
-                MessageBox.Show(this, "Unable to load approvals. Is the API running?", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to load approvals. Is the API running?");
             }
         }
 
@@ -144,7 +144,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             catch (Exception)
             {
-                MessageBox.Show(this, "Unable to open the approval.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to open the approval.");
             }
         }
 
@@ -290,7 +290,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                 }
                 else
                 {
-                    MessageBox.Show(this, "Unable to save the approval decision.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Ui.ShowError(this, "Unable to save the approval decision.");
                 }
             }
         }

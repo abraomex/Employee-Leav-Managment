@@ -52,7 +52,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             catch (Exception)
             {
-                MessageBox.Show(this, "Unable to load configuration. Is the API running?", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to load configuration. Is the API running?");
             }
         }
 
@@ -144,7 +144,14 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             leaveType.ClearanceRequired = requireClearance.Checked;
             leaveSettings = await apiClient.GetSettingsAsync("Leave");
 
-            MessageBox.Show(this, updated ? "Leave settings saved." : "Unable to save leave settings.", "Configuration", MessageBoxButtons.OK, updated ? MessageBoxIcon.Information : MessageBoxIcon.Error);
+            if (updated)
+            {
+                Ui.ShowInfo(this, "Leave settings saved.", "Configuration");
+            }
+            else
+            {
+                Ui.ShowError(this, "Unable to save leave settings.", "Configuration");
+            }
         }
 
         // ================= APPROVAL WORKFLOW =================
@@ -232,7 +239,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
                 if (!created)
                 {
-                    MessageBox.Show(this, "Unable to create the approval workflow.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Ui.ShowError(this, "Unable to create the approval workflow.");
                     return;
                 }
 
@@ -242,7 +249,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
             if (workflow is null)
             {
-                MessageBox.Show(this, "Unable to locate the approval workflow.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to locate the approval workflow.");
                 return;
             }
 
@@ -281,7 +288,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             approvalSettings = await apiClient.GetSettingsAsync("Approval");
             workflows = await apiClient.GetAllApprovalWorkflowsAsync();
 
-            MessageBox.Show(this, "Approval workflow saved.", "Configuration", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Ui.ShowInfo(this, "Approval workflow saved.", "Configuration");
         }
 
         // ================= CLEARANCE SETTINGS =================
@@ -344,7 +351,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
             if (!created)
             {
-                MessageBox.Show(this, "Unable to add the clearance department. It may already exist.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to add the clearance department. It may already exist.");
                 return;
             }
 
@@ -378,7 +385,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
             if (!created)
             {
-                MessageBox.Show(this, "Unable to add the clearance item.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Ui.ShowError(this, "Unable to add the clearance item.");
                 return;
             }
 
@@ -400,7 +407,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
             clearanceSettings = await apiClient.GetSettingsAsync("Clearance");
 
-            MessageBox.Show(this, "Clearance settings saved.", "Configuration", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Ui.ShowInfo(this, "Clearance settings saved.", "Configuration");
         }
 
         // ================= HELPERS =================

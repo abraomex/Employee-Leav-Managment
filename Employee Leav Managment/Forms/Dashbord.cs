@@ -35,7 +35,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             catch (Exception)
             {
-                MessageBox.Show(this, "Unable to load dashboard data. Is the API running?", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to load dashboard data. Is the API running?");
             }
         }
 

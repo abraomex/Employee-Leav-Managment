@@ -36,7 +36,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             catch (Exception)
             {
-                MessageBox.Show(this, "Unable to load report data. Is the API running?", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to load report data. Is the API running?");
             }
         }
 
@@ -150,7 +150,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
 
             File.WriteAllText(saveFileDialog.FileName, csv.ToString(), Encoding.UTF8);
-            MessageBox.Show(this, "The visible report rows were exported successfully.", "Export complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Ui.ShowInfo(this, "The visible report rows were exported successfully.", "Export complete");
         }
 
         private static string EscapeCsv(string value)

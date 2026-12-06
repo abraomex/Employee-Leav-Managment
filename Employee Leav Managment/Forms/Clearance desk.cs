@@ -46,7 +46,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             catch (Exception)
             {
-                MessageBox.Show(this, "Unable to load clearances. Is the API running?", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to load clearances. Is the API running?");
             }
         }
 
@@ -161,7 +161,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             catch (Exception)
             {
-                MessageBox.Show(this, "Unable to open the clearance.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to open the clearance.");
             }
         }
 
@@ -270,7 +270,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                 }
                 else
                 {
-                    MessageBox.Show(this, "Unable to save the clearance.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Ui.ShowError(this, "Unable to save the clearance.");
                 }
             }
         }

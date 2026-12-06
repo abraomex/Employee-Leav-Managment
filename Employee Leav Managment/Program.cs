@@ -12,6 +12,17 @@ namespace EmployeeLeaveManagment.Desktop
         {
             ApplicationConfiguration.Initialize();
 
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (sender, e) =>
+            {
+                if (e.Exception is ObjectDisposedException)
+                {
+                    return;
+                }
+
+                MessageBox.Show($"Unexpected error: {e.Exception.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            };
+
             var httpClient = new HttpClient
             {
                 BaseAddress = new Uri("http://localhost:5200/")

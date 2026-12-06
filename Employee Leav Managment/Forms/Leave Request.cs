@@ -27,7 +27,8 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                 "Approved",
                 "Rejected",
                 "Pending Clearance",
-                "Completed"
+                "Completed",
+                "Cancelled"
             });
 
             compStatus.SelectedIndex = 0;
@@ -37,6 +38,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             compStatus.SelectedIndexChanged += LeaveRequestFilterChanged;
             comboBox2.SelectedIndexChanged += LeaveRequestFilterChanged;
             button1.Click += NewRequestButton_Click;
+            dataGridView1.CellContentClick += LeaveRequestGrid_CellContentClick;
 
             textBox2.TextChanged += LeaveTypeFilterChanged;
             button2.Click += NewTypeButton_Click;
@@ -83,7 +85,11 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
                 bool isMine = !string.IsNullOrEmpty(currentName)
                     && string.Equals(request.EmployeeName, currentName, StringComparison.OrdinalIgnoreCase);
-                dataGridView1.Rows[rowIndex].Tag = isMine ? "My Request" : "Other Request";
+                dataGridView1.Rows[rowIndex].Tag = new LeaveRequestRow
+                {
+                    RequestId = request.Id,
+                    Scope = isMine ? "My Request" : "Other Request"
+                };
             }
         }
 
@@ -144,7 +150,8 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                 string employeeName = row.Cells[1].Value?.ToString() ?? string.Empty;
                 string employeeCode = row.Cells[2].Value?.ToString() ?? string.Empty;
                 string status = row.Cells[7].Value?.ToString() ?? string.Empty;
-                string requestScope = row.Tag?.ToString() ?? string.Empty;
+                LeaveRequestRow? requestRow = row.Tag as LeaveRequestRow;
+                string requestScope = requestRow?.Scope ?? string.Empty;
 
                 bool matchesSearch = string.IsNullOrWhiteSpace(searchText)
                     || requestId.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
@@ -182,7 +189,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             else
             {
-                MessageBox.Show(this, "Unable to create the leave request.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to create the leave request.");
             }
         }
 
@@ -230,7 +237,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             else
             {
-                MessageBox.Show(this, "Unable to create the leave type.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to create the leave type.");
             }
         }
 
@@ -274,7 +281,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             catch (Exception)
             {
-                MessageBox.Show(this, "Unable to load leave data. Is the API running?", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to load leave data. Is the API running?");
             }
         }
 
@@ -282,8 +289,150 @@ namespace EmployeeLeaveManagment.Desktop.Forms
         {
         }
 
+        private async void LeaveRequestGrid_CellContentClick(object? sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+            {
+                return;
+            }
+
+            if (!string.Equals(dataGridView1.Columns[e.ColumnIndex].Name, "Column9", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            if (dataGridView1.Rows[e.RowIndex].Tag is not LeaveRequestRow requestRow)
+            {
+                return;
+            }
+
+            try
+            {
+                LeaveRequestDto? request = await apiClient.GetLeaveRequestByIdAsync(requestRow.RequestId);
+
+                if (request is null)
+                {
+                    Ui.ShowWarning(this, "Leave request not found.", "Not found");
+                    return;
+                }
+
+                using LeaveRequestReviewDialog dialog = new(request);
+
+                if (dialog.ShowDialog(this) != DialogResult.OK || !dialog.ShouldCancel)
+                {
+                    return;
+                }
+
+                if (string.Equals(request.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                bool updated = await apiClient.UpdateLeaveRequestAsync(request.Id, new UpdateLeaveRequestDto
+                {
+                    EmployeeId = request.EmployeeId,
+                    LeaveTypeId = request.LeaveTypeId,
+                    StartDate = request.StartDate,
+                    EndDate = request.EndDate,
+                    Reason = request.Reason,
+                    Status = "Cancelled"
+                });
+
+                if (updated)
+                {
+                    await LoadAsync();
+                    LeaveRequestFilterChanged(null, EventArgs.Empty);
+                }
+                else
+                {
+                    Ui.ShowError(this, "Unable to cancel the leave request.");
+                }
+            }
+            catch (Exception)
+            {
+                Ui.ShowError(this, "Unable to open the leave request.");
+            }
+        }
+
         private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
+        }
+
+        private sealed class LeaveRequestRow
+        {
+            public int RequestId { get; set; }
+            public string Scope { get; set; } = string.Empty;
+        }
+
+        private sealed class LeaveRequestReviewDialog : Form
+        {
+            public bool ShouldCancel { get; private set; }
+
+            public LeaveRequestReviewDialog(LeaveRequestDto request)
+            {
+                Text = "Leave Request";
+                ClientSize = new Size(460, 380);
+                FormBorderStyle = FormBorderStyle.FixedDialog;
+                MaximizeBox = false;
+                MinimizeBox = false;
+                StartPosition = FormStartPosition.CenterParent;
+
+                System.Text.StringBuilder info = new();
+                info.AppendLine($"Request: {request.RequestNumber}");
+                info.AppendLine($"Employee: {request.EmployeeName}");
+                info.AppendLine($"Leave type: {request.LeaveTypeName}");
+                info.AppendLine($"Dates: {request.StartDate:dd/MM/yyyy} - {request.EndDate:dd/MM/yyyy} ({request.Days} day(s))");
+                info.AppendLine($"Status: {request.Status}");
+                if (!string.IsNullOrWhiteSpace(request.Reason))
+                {
+                    info.AppendLine();
+                    info.AppendLine("Reason:");
+                    info.AppendLine(request.Reason);
+                }
+
+                TextBox infoTextBox = new()
+                {
+                    Multiline = true,
+                    ReadOnly = true,
+                    ScrollBars = ScrollBars.Vertical,
+                    Location = new Point(20, 20),
+                    Size = new Size(420, 280),
+                    Text = info.ToString()
+                };
+
+                Button closeButton = new()
+                {
+                    DialogResult = DialogResult.Cancel,
+                    Location = new Point(255, 320),
+                    Size = new Size(85, 32),
+                    Text = "Close"
+                };
+
+                Button cancelRequestButton = new()
+                {
+                    Location = new Point(350, 320),
+                    Size = new Size(90, 32),
+                    Text = "Cancel Req",
+                    Enabled = !string.Equals(request.Status, "Cancelled", StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(request.Status, "Completed", StringComparison.OrdinalIgnoreCase)
+                };
+                cancelRequestButton.Click += (_, _) =>
+                {
+                    DialogResult confirm = MessageBox.Show(this, "Cancel this leave request?", "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    if (confirm == DialogResult.Yes)
+                    {
+                        ShouldCancel = true;
+                        DialogResult = DialogResult.OK;
+                        Close();
+                    }
+                };
+
+                Controls.Add(infoTextBox);
+                Controls.Add(closeButton);
+                Controls.Add(cancelRequestButton);
+                AcceptButton = closeButton;
+                CancelButton = closeButton;
+            }
         }
 
         private sealed class LeaveTypeDialog : Form
