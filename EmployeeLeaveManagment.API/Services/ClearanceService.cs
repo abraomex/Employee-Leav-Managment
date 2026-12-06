@@ -17,7 +17,7 @@ public class ClearanceService : IClearanceService
 
     public async Task<List<ClearanceDto>> GetAllAsync()
     {
-        return await _context.Set<Clearance>()
+        return await _context.Clearances
             .Select(clearance => new ClearanceDto
             {
                 Id = clearance.Id,
@@ -36,7 +36,7 @@ public class ClearanceService : IClearanceService
 
     public async Task<ClearanceDto?> GetByIdAsync(int id)
     {
-        return await _context.Set<Clearance>()
+        return await _context.Clearances
             .Where(clearance => clearance.Id == id)
             .Select(clearance => new ClearanceDto
             {
@@ -56,117 +56,35 @@ public class ClearanceService : IClearanceService
 
     public async Task<bool> CreateAsync(CreateClearanceDto dto)
     {
-        var request = await _context.LeaveRequests
-            .Where(item => item.Id == dto.LeaveRequestId)
-            .Select(item => new { item.EmployeeId, item.Status })
-            .FirstOrDefaultAsync();
-
-        bool departmentExists = await _context.Set<ClearanceDepartment>()
-            .AnyAsync(department => department.Id == dto.ClearanceDepartmentId);
-
-        bool clearanceExists = await _context.Set<Clearance>()
-            .AnyAsync(clearance => clearance.LeaveRequestId == dto.LeaveRequestId
-                && clearance.ClearanceDepartmentId == dto.ClearanceDepartmentId);
-
-        if (request is null || request.Status != "Pending Clearance"
-            || request.EmployeeId != dto.EmployeeId || !departmentExists || clearanceExists)
-        {
-            return false;
-        }
-
         Clearance clearance = new()
         {
-            ClearanceNumber = $"CL{dto.LeaveRequestId:000000}{dto.ClearanceDepartmentId:000}",
+            ClearanceNumber = $"CLR{DateTime.Now:yyyyMMddHHmmss}",
             EmployeeId = dto.EmployeeId,
             LeaveRequestId = dto.LeaveRequestId,
             ClearanceDepartmentId = dto.ClearanceDepartmentId,
-            Status = "Pending",
+            Status = "Pending Clearance",
             Comments = string.Empty
         };
 
-        await _context.Set<Clearance>().AddAsync(clearance);
+        await _context.Clearances.AddAsync(clearance);
         return await _context.SaveChangesAsync() > 0;
-    }
-
-    public async Task<bool> CreateForLeaveRequestAsync(int leaveRequestId)
-    {
-        LeaveRequest? request = await _context.LeaveRequests.FindAsync(leaveRequestId);
-
-        if (request is null || request.Status != "Pending Clearance")
-        {
-            return false;
-        }
-
-        List<ClearanceDepartment> departments = await _context.Set<ClearanceDepartment>()
-            .OrderBy(department => department.Id)
-            .ToListAsync();
-
-        if (departments.Count == 0)
-        {
-            return false;
-        }
-
-        List<int> existingDepartmentIds = await _context.Set<Clearance>()
-            .Where(clearance => clearance.LeaveRequestId == leaveRequestId)
-            .Select(clearance => clearance.ClearanceDepartmentId)
-            .ToListAsync();
-
-        foreach (ClearanceDepartment department in departments)
-        {
-            if (existingDepartmentIds.Contains(department.Id))
-            {
-                continue;
-            }
-
-            await _context.Set<Clearance>().AddAsync(new Clearance
-            {
-                ClearanceNumber = $"CL{leaveRequestId:000000}{department.Id:000}",
-                EmployeeId = request.EmployeeId,
-                LeaveRequestId = leaveRequestId,
-                ClearanceDepartmentId = department.Id,
-                Status = "Pending",
-                Comments = string.Empty
-            });
-        }
-
-        return await _context.SaveChangesAsync() > 0 || existingDepartmentIds.Count == departments.Count;
     }
 
     public async Task<bool> UpdateAsync(int id, UpdateClearanceDto dto)
     {
-        Clearance? clearance = await _context.Set<Clearance>().FindAsync(id);
+        Clearance? clearance = await _context.Clearances.FindAsync(id);
 
-        if (clearance is null || dto.Status != "Completed" && dto.Status != "Rejected")
-        {
-            return false;
-        }
-
-        LeaveRequest? request = await _context.LeaveRequests.FindAsync(clearance.LeaveRequestId);
-
-        if (request is null)
+        if (clearance is null)
         {
             return false;
         }
 
         clearance.Status = dto.Status;
         clearance.Comments = dto.Comments;
-        clearance.CompletedAt = dto.Status == "Completed" ? DateTime.Now : null;
 
-        if (dto.Status == "Rejected")
+        if (string.Equals(dto.Status, "Completed", StringComparison.OrdinalIgnoreCase))
         {
-            request.Status = "Rejected";
-        }
-        else
-        {
-            bool pendingClearance = await _context.Set<Clearance>()
-                .AnyAsync(item => item.LeaveRequestId == clearance.LeaveRequestId
-                    && item.Id != clearance.Id
-                    && item.Status != "Completed");
-
-            if (!pendingClearance)
-            {
-                request.Status = "Completed";
-            }
+            clearance.CompletedAt = DateTime.UtcNow;
         }
 
         return await _context.SaveChangesAsync() > 0;
@@ -174,14 +92,14 @@ public class ClearanceService : IClearanceService
 
     public async Task<bool> DeleteAsync(int id)
     {
-        Clearance? clearance = await _context.Set<Clearance>().FindAsync(id);
+        Clearance? clearance = await _context.Clearances.FindAsync(id);
 
         if (clearance is null)
         {
             return false;
         }
 
-        _context.Set<Clearance>().Remove(clearance);
+        _context.Clearances.Remove(clearance);
         return await _context.SaveChangesAsync() > 0;
     }
 }

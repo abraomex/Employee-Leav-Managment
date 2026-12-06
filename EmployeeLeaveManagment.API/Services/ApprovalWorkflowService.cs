@@ -17,53 +17,59 @@ public class ApprovalWorkflowService : IApprovalWorkflowService
 
     public async Task<List<ApprovalWorkflowDto>> GetAllAsync()
     {
-        return await _context.ApprovalWorkflows
+        List<ApprovalWorkflow> workflows = await _context.ApprovalWorkflows
+            .Include(workflow => workflow.Role)
             .Include(workflow => workflow.Steps)
-            .ThenInclude(step => step.Role)
-            .Select(workflow => new ApprovalWorkflowDto
-            {
-                Id = workflow.Id,
-                Name = workflow.Name,
-                IsParallel = workflow.IsParallel,
-                Steps = workflow.Steps
-                    .OrderBy(step => step.StepNumber)
-                    .Select(step => new ApprovalStepDto
-                    {
-                        Id = step.Id,
-                        StepNumber = step.StepNumber,
-                        Name = step.Name,
-                        RoleId = step.RoleId,
-                        RoleName = step.Role.Name
-                    })
-                    .ToList()
-            })
             .ToListAsync();
+
+        return workflows.Select(workflow => new ApprovalWorkflowDto
+        {
+            Id = workflow.Id,
+            Name = workflow.Name,
+            RoleId = workflow.RoleId,
+            RoleName = workflow.Role.Name,
+            Steps = workflow.Steps
+                .OrderBy(step => step.StepNumber)
+                .Select(step => new ApprovalStepDto
+                {
+                    Id = step.Id,
+                    ApprovalWorkflowId = step.ApprovalWorkflowId,
+                    StepNumber = step.StepNumber,
+                    Name = step.Name
+                })
+                .ToList()
+        }).ToList();
     }
 
     public async Task<ApprovalWorkflowDto?> GetByIdAsync(int id)
     {
-        return await _context.ApprovalWorkflows
-            .Include(workflow => workflow.Steps)
-            .ThenInclude(step => step.Role)
-            .Where(workflow => workflow.Id == id)
-            .Select(workflow => new ApprovalWorkflowDto
-            {
-                Id = workflow.Id,
-                Name = workflow.Name,
-                IsParallel = workflow.IsParallel,
-                Steps = workflow.Steps
-                    .OrderBy(step => step.StepNumber)
-                    .Select(step => new ApprovalStepDto
-                    {
-                        Id = step.Id,
-                        StepNumber = step.StepNumber,
-                        Name = step.Name,
-                        RoleId = step.RoleId,
-                        RoleName = step.Role.Name
-                    })
-                    .ToList()
-            })
-            .FirstOrDefaultAsync();
+        ApprovalWorkflow? workflow = await _context.ApprovalWorkflows
+            .Include(item => item.Role)
+            .Include(item => item.Steps)
+            .FirstOrDefaultAsync(item => item.Id == id);
+
+        if (workflow is null)
+        {
+            return null;
+        }
+
+        return new ApprovalWorkflowDto
+        {
+            Id = workflow.Id,
+            Name = workflow.Name,
+            RoleId = workflow.RoleId,
+            RoleName = workflow.Role.Name,
+            Steps = workflow.Steps
+                .OrderBy(step => step.StepNumber)
+                .Select(step => new ApprovalStepDto
+                {
+                    Id = step.Id,
+                    ApprovalWorkflowId = step.ApprovalWorkflowId,
+                    StepNumber = step.StepNumber,
+                    Name = step.Name
+                })
+                .ToList()
+        };
     }
 
     public async Task<bool> CreateAsync(CreateApprovalWorkflowDto dto)
@@ -71,14 +77,14 @@ public class ApprovalWorkflowService : IApprovalWorkflowService
         ApprovalWorkflow workflow = new()
         {
             Name = dto.Name,
-            IsParallel = dto.IsParallel
+            RoleId = dto.RoleId
         };
 
         await _context.ApprovalWorkflows.AddAsync(workflow);
         return await _context.SaveChangesAsync() > 0;
     }
 
-    public async Task<bool> UpdateAsync(int id, CreateApprovalWorkflowDto dto)
+    public async Task<bool> UpdateAsync(int id, UpdateApprovalWorkflowDto dto)
     {
         ApprovalWorkflow? workflow = await _context.ApprovalWorkflows.FindAsync(id);
 
@@ -88,7 +94,8 @@ public class ApprovalWorkflowService : IApprovalWorkflowService
         }
 
         workflow.Name = dto.Name;
-        workflow.IsParallel = dto.IsParallel;
+        workflow.RoleId = dto.RoleId;
+
         return await _context.SaveChangesAsync() > 0;
     }
 
@@ -102,41 +109,6 @@ public class ApprovalWorkflowService : IApprovalWorkflowService
         }
 
         _context.ApprovalWorkflows.Remove(workflow);
-        return await _context.SaveChangesAsync() > 0;
-    }
-
-    public async Task<bool> AddStepAsync(CreateApprovalStepDto dto)
-    {
-        bool workflowExists = await _context.ApprovalWorkflows.AnyAsync(workflow => workflow.Id == dto.ApprovalWorkflowId);
-        bool roleExists = await _context.Roles.AnyAsync(role => role.Id == dto.RoleId && role.IsActive);
-
-        if (!workflowExists || !roleExists)
-        {
-            return false;
-        }
-
-        ApprovalStep step = new()
-        {
-            ApprovalWorkflowId = dto.ApprovalWorkflowId,
-            StepNumber = dto.StepNumber,
-            Name = dto.Name,
-            RoleId = dto.RoleId
-        };
-
-        await _context.ApprovalSteps.AddAsync(step);
-        return await _context.SaveChangesAsync() > 0;
-    }
-
-    public async Task<bool> RemoveStepAsync(int id)
-    {
-        ApprovalStep? step = await _context.ApprovalSteps.FindAsync(id);
-
-        if (step is null)
-        {
-            return false;
-        }
-
-        _context.ApprovalSteps.Remove(step);
         return await _context.SaveChangesAsync() > 0;
     }
 }

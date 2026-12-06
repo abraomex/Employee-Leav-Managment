@@ -9,23 +9,23 @@ namespace EmployeeLeaveManagment.API.Controllers
     [ApiController]
     public class ApprovalWorkflowsController : ControllerBase
     {
-        private readonly IApprovalWorkflowService _workflowService;
+        private readonly IApprovalWorkflowService _approvalWorkflowService;
 
-        public ApprovalWorkflowsController(IApprovalWorkflowService workflowService)
+        public ApprovalWorkflowsController(IApprovalWorkflowService approvalWorkflowService)
         {
-            _workflowService = workflowService;
+            _approvalWorkflowService = approvalWorkflowService;
         }
 
         [HttpGet]
         public async Task<ActionResult<List<ApprovalWorkflowDto>>> GetAll()
         {
-            return Ok(await _workflowService.GetAllAsync());
+            return Ok(await _approvalWorkflowService.GetAllAsync());
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<ApprovalWorkflowDto>> GetById(int id)
         {
-            ApprovalWorkflowDto? workflow = await _workflowService.GetByIdAsync(id);
+            ApprovalWorkflowDto? workflow = await _approvalWorkflowService.GetByIdAsync(id);
 
             if (workflow is null)
             {
@@ -38,36 +38,22 @@ namespace EmployeeLeaveManagment.API.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(CreateApprovalWorkflowDto dto)
         {
-            bool created = await _workflowService.CreateAsync(dto);
+            bool created = await _approvalWorkflowService.CreateAsync(dto);
             return created ? Ok() : BadRequest();
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, CreateApprovalWorkflowDto dto)
+        public async Task<IActionResult> Update(int id, UpdateApprovalWorkflowDto dto)
         {
-            bool updated = await _workflowService.UpdateAsync(id, dto);
+            bool updated = await _approvalWorkflowService.UpdateAsync(id, dto);
             return updated ? NoContent() : NotFound();
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            bool deleted = await _workflowService.DeleteAsync(id);
+            bool deleted = await _approvalWorkflowService.DeleteAsync(id);
             return deleted ? NoContent() : NotFound();
-        }
-
-        [HttpPost("steps")]
-        public async Task<IActionResult> AddStep(CreateApprovalStepDto dto)
-        {
-            bool added = await _workflowService.AddStepAsync(dto);
-            return added ? Ok() : BadRequest();
-        }
-
-        [HttpDelete("steps/{id}")]
-        public async Task<IActionResult> RemoveStep(int id)
-        {
-            bool removed = await _workflowService.RemoveStepAsync(id);
-            return removed ? NoContent() : NotFound();
         }
     }
 }

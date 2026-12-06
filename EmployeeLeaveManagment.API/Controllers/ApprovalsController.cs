@@ -35,11 +35,10 @@ namespace EmployeeLeaveManagment.API.Controllers
             return Ok(approval);
         }
 
-        [HttpPost]
-        public async Task<IActionResult> Create(CreateApprovalDto dto)
+        [HttpGet("leave-request/{leaveRequestId}")]
+        public async Task<ActionResult<List<ApprovalDto>>> GetByLeaveRequest(int leaveRequestId)
         {
-            bool created = await _approvalService.CreateAsync(dto);
-            return created ? Ok() : BadRequest();
+            return Ok(await _approvalService.GetByLeaveRequestIdAsync(leaveRequestId));
         }
 
         [HttpPut("{id}")]
