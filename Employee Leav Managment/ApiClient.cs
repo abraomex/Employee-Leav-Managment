@@ -16,6 +16,9 @@ namespace EmployeeLeaveManagment.Desktop
             _httpClient = httpClient;
         }
 
+<<<<<<< HEAD
+
+=======
         // ================= AUTH =================
 
         public async Task<LoginResponseDto?> LoginAsync(LoginDto loginDto)
@@ -261,5 +264,6 @@ namespace EmployeeLeaveManagment.Desktop
             var response = await _httpClient.DeleteAsync($"api/leaverequests/{id}");
             return response.IsSuccessStatusCode;
         }
+>>>>>>> b086f9e5225f0e5041bf55e92a5520df269f95da
     }
 }

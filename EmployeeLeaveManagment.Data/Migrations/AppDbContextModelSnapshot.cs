@@ -102,6 +102,9 @@ namespace EmployeeLeaveManagment.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
                     b.Property<int>("StepNumber")
                         .HasColumnType("int");
 
@@ -121,12 +124,15 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("IsParallel")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("RoleId")
+                    b.Property<int?>("RoleId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -815,16 +821,13 @@ namespace EmployeeLeaveManagment.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("ApprovalWorkflow");
-                });
-
-            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.ApprovalWorkflow", b =>
-                {
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.Role", "Role")
-                        .WithMany("ApprovalWorkflows")
+                        .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("ApprovalWorkflow");
 
                     b.Navigation("Role");
                 });
