@@ -19,7 +19,7 @@ namespace EmployeeLeaveManagment.Desktop
 
             var apiClient = new ApiClient(httpClient);
 
-            using Login login = new();
+            using Login login = new(apiClient);
 
             if (login.ShowDialog() == DialogResult.OK)
             {

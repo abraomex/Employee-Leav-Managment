@@ -110,7 +110,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             label3.Size = new Size(95, 25);
             label3.TabIndex = 4;
             label3.Text = "Last Name";
-            label3.Click += label3_Click;
             // 
             // label4
             // 
@@ -129,7 +128,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             label5.Size = new Size(54, 25);
             label5.TabIndex = 6;
             label5.Text = "Email";
-            label5.Click += label5_Click;
             // 
             // label6
             // 
