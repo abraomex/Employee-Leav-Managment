@@ -1,32 +1,45 @@
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using EmployeeLeaveManagment.Desktop.DTOs;
 
 namespace EmployeeLeaveManagment.Desktop.Forms
 {
     public partial class Departments : Form
     {
-        public Departments()
-        {
-            InitializeComponent();
+        private readonly ApiClient apiClient;
 
-            AddDepartment("DEP001", "Human Resources", "Arthur Pendleton", "12");
-            AddDepartment("DEP002", "Engineering", "Marcus Vance", "24");
-            AddDepartment("DEP003", "Finance", "Grace Hopper", "8");
-            AddDepartment("DEP004", "Operations", "David Miller", "15");
-            AddDepartment("DEP005", "Marketing", "Sophia Chen", "10");
+        public Departments(ApiClient apiClient)
+        {
+            this.apiClient = apiClient;
+            InitializeComponent();
 
             textSerach.TextChanged += DepartmentSearchChanged;
             btnAddDept.Click += OpenAddDepartment;
+            Load += Departments_Load;
         }
 
-        private void AddDepartment(string code, string name, string head, string personnel)
+        private async void Departments_Load(object? sender, EventArgs e)
         {
-            dataGridView1.Rows.Add(code, name, head, personnel, "View");
+            await LoadDepartmentsAsync();
+        }
+
+        private async Task LoadDepartmentsAsync()
+        {
+            try
+            {
+                var departments = await apiClient.GetAllDepartmentsAsync();
+                dataGridView1.Rows.Clear();
+
+                foreach (DepartmentDto department in departments)
+                {
+                    dataGridView1.Rows.Add(department.Code, department.Name, department.HeadName, department.ActivePersonnel, "View");
+                }
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(this, "Unable to load departments. Is the API running?", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void DepartmentSearchChanged(object? sender, EventArgs e)
@@ -48,10 +61,31 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
         }
 
-        private void OpenAddDepartment(object? sender, EventArgs e)
+        private async void OpenAddDepartment(object? sender, EventArgs e)
         {
-            using AddDepartmet addDepartment = new AddDepartmet();
-            addDepartment.ShowDialog(this);
+            using AddDepartmet addDepartment = new();
+
+            if (addDepartment.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            bool created = await apiClient.CreateDepartmentAsync(new CreateDepartmentDto
+            {
+                Code = addDepartment.Code,
+                Name = addDepartment.DepartmentName,
+                HeadName = addDepartment.HeadName,
+                ActivePersonnel = addDepartment.ActivePersonnel
+            });
+
+            if (created)
+            {
+                await LoadDepartmentsAsync();
+            }
+            else
+            {
+                MessageBox.Show(this, "Unable to create the department.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 }
