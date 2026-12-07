@@ -61,12 +61,12 @@ namespace EmployeeLeaveManagment.Desktop
 
         private void Employee_Click_1(object sender, EventArgs e)
         {
-            OpenView(new Employee());
+            OpenView(new Employee(ApiClient));
         }
 
         private void Departments_Click_1(object sender, EventArgs e)
         {
-            OpenView(new Departments());
+            OpenView(new Departments(ApiClient));
         }
 
         private void UserRoles_Click_1(object sender, EventArgs e)

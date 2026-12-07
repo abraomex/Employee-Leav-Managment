@@ -1,32 +1,51 @@
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
 using System.Windows.Forms;
+using EmployeeLeaveManagment.Desktop.DTOs;
 
 namespace EmployeeLeaveManagment.Desktop.Forms
 {
     public partial class Login : Form
     {
-        public Login()
+        private readonly ApiClient apiClient;
+
+        public Login(ApiClient apiClient)
         {
+            this.apiClient = apiClient;
             InitializeComponent();
         }
 
-        private void loginButton_Click(object? sender, EventArgs e)
+        private async void loginButton_Click(object? sender, EventArgs e)
         {
-            if (usernameTextBox.Text.Trim() == "admin" && passwordTextBox.Text == "admin")
+            loginButton.Enabled = false;
+            errorLabel.Text = string.Empty;
+
+            try
             {
+                LoginResponseDto? result = await apiClient.LoginAsync(new LoginDto
+                {
+                    UserName = usernameTextBox.Text.Trim(),
+                    Password = passwordTextBox.Text
+                });
+
+                if (result == null)
+                {
+                    errorLabel.Text = "Invalid username or password.";
+                    passwordTextBox.Clear();
+                    passwordTextBox.Focus();
+                    return;
+                }
+
                 DialogResult = DialogResult.OK;
                 Close();
-                return;
             }
-
-            errorLabel.Text = "Invalid username or password.";
-            passwordTextBox.Clear();
-            passwordTextBox.Focus();
+            catch (Exception)
+            {
+                errorLabel.Text = "Unable to reach the server.";
+            }
+            finally
+            {
+                loginButton.Enabled = true;
+            }
         }
     }
 }

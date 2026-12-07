@@ -17,8 +17,19 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             btnCancel.Click += CloseForm;
         }
 
+        public string Code => textCode.Text.Trim();
+        public string DepartmentName => textName.Text.Trim();
+        public string HeadName => textHead.Text.Trim();
+        public int ActivePersonnel => int.TryParse(textPersonnel.Text.Trim(), out int value) ? value : 0;
+
         private void SaveDepartment(object? sender, EventArgs e)
         {
+            if (string.IsNullOrWhiteSpace(Code) || string.IsNullOrWhiteSpace(DepartmentName))
+            {
+                MessageBox.Show(this, "Department code and name are required.", "Missing information", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             DialogResult = DialogResult.OK;
             Close();
         }
