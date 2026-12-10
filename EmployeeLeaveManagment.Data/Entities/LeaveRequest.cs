@@ -8,8 +8,6 @@ public class LeaveRequest
     public Employee Employee { get; set; } = null!;
     public int LeaveTypeId { get; set; }
     public LeaveType LeaveType { get; set; } = null!;
-    public int? ApprovalWorkflowId { get; set; }
-    public ApprovalWorkflow? ApprovalWorkflow { get; set; }
     public int CurrentStepNumber { get; set; } = 1;
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }

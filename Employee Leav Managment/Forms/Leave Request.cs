@@ -45,7 +45,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             button2.Click += NewTypeButton_Click;
 
             textBox3.TextChanged += EntitlementFilterChanged;
-            button3.Click += RefreshBalancesButton_Click;
+            button3.Click += GenerateBalancesButton_Click;
         }
 
         private async Task LoadAsync()
@@ -126,11 +126,14 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                     employeeCode,
                     balance.EmployeeName,
                     department,
+                    balance.LeaveTypeName,
+                    balance.Year,
                     balance.BaseDays,
                     balance.CarryDays,
                     balance.BonusDays,
                     balance.TotalDays,
-                    balance.UsedDays);
+                    balance.UsedDays,
+                    balance.RemainingDays);
             }
         }
 
@@ -230,11 +233,35 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             GridFilter.Apply(dataGridView3, row => GridFilter.ContainsAny(searchText, GridFilter.Text(row)));
         }
 
-        private async void RefreshBalancesButton_Click(object? sender, EventArgs e)
+        private async void GenerateBalancesButton_Click(object? sender, EventArgs e)
         {
-            var balances = await apiClient.GetAllLeaveBalancesAsync();
-            PopulateBalances(balances);
-            EntitlementFilterChanged(null, EventArgs.Empty);
+            button3.Enabled = false;
+
+            try
+            {
+                int? generatedCount = await apiClient.GenerateLeaveBalancesAsync();
+
+                if (generatedCount is null)
+                {
+                    Ui.ShowError(this, "Unable to generate leave entitlements.");
+                    return;
+                }
+
+                var balances = await apiClient.GetAllLeaveBalancesAsync();
+                PopulateBalances(balances);
+                EntitlementFilterChanged(null, EventArgs.Empty);
+                Ui.ShowInfo(this, generatedCount.Value == 0
+                    ? "Current-year entitlements are already up to date."
+                    : $"Generated {generatedCount.Value} current-year entitlement(s).", "Entitlements");
+            }
+            catch (Exception)
+            {
+                Ui.ShowError(this, "Unable to generate leave entitlements. Is the API running?");
+            }
+            finally
+            {
+                button3.Enabled = true;
+            }
         }
 
         private async void Leave_Request_Load(object sender, EventArgs e)

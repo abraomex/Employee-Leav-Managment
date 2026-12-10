@@ -23,18 +23,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             requireAttachment = new CheckBox();
             requireClearance = new CheckBox();
             allowCarryOver = new CheckBox();
-            approvalTab = new TabPage();
-            approverLabel = new Label();
-            approverRole = new ComboBox();
-            addApprover = new Button();
-            bypassApproval = new CheckBox();
-            sequentialApproval = new RadioButton();
-            parallelApproval = new RadioButton();
-            stepsLabel = new Label();
-            approverSteps = new ListBox();
-            moveUp = new Button();
-            moveDown = new Button();
-            saveApproval = new Button();
             clearanceTab = new TabPage();
             departmentLabel = new Label();
             clearanceDepartment = new ComboBox();
@@ -52,7 +40,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             saveClearance = new Button();
             configTabs.SuspendLayout();
             leaveTab.SuspendLayout();
-            approvalTab.SuspendLayout();
             clearanceTab.SuspendLayout();
             SuspendLayout();
 
@@ -61,7 +48,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             configTabs.SizeMode = TabSizeMode.Fixed;
             configTabs.ItemSize = new Size(170, 34);
             configTabs.Controls.Add(leaveTab);
-            configTabs.Controls.Add(approvalTab);
             configTabs.Controls.Add(clearanceTab);
             configTabs.SelectedIndex = 0;
 
@@ -91,52 +77,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             leaveTab.Controls.Add(requireClearance);
             leaveTab.Controls.Add(allowCarryOver);
             leaveTab.Controls.Add(saveLeave);
-
-            approvalTab.Text = "Approval Workflow";
-            approvalTab.Padding = new Padding(30);
-            approverLabel.AutoSize = true;
-            approverLabel.Location = new Point(30, 30);
-            approverLabel.Text = "Approver";
-            approverRole.DropDownStyle = ComboBoxStyle.DropDownList;
-            approverRole.Location = new Point(110, 26);
-            approverRole.Size = new Size(260, 33);
-            addApprover.Location = new Point(390, 26);
-            addApprover.Size = new Size(110, 34);
-            addApprover.Text = "Add Step";
-            bypassApproval.AutoSize = true;
-            bypassApproval.Location = new Point(30, 85);
-            bypassApproval.Text = "Allow bypass";
-            sequentialApproval.AutoSize = true;
-            sequentialApproval.Location = new Point(190, 85);
-            sequentialApproval.Text = "Sequential";
-            parallelApproval.AutoSize = true;
-            parallelApproval.Location = new Point(310, 85);
-            parallelApproval.Text = "Parallel";
-            stepsLabel.AutoSize = true;
-            stepsLabel.Location = new Point(30, 135);
-            stepsLabel.Text = "Approver steps";
-            approverSteps.Location = new Point(30, 165);
-            approverSteps.Size = new Size(470, 450);
-            moveUp.Location = new Point(525, 165);
-            moveUp.Size = new Size(110, 34);
-            moveUp.Text = "Move Up";
-            moveDown.Location = new Point(525, 210);
-            moveDown.Size = new Size(110, 34);
-            moveDown.Text = "Move Down";
-            saveApproval.Location = new Point(525, 260);
-            saveApproval.Size = new Size(110, 34);
-            saveApproval.Text = "Save";
-            approvalTab.Controls.Add(approverLabel);
-            approvalTab.Controls.Add(approverRole);
-            approvalTab.Controls.Add(addApprover);
-            approvalTab.Controls.Add(bypassApproval);
-            approvalTab.Controls.Add(sequentialApproval);
-            approvalTab.Controls.Add(parallelApproval);
-            approvalTab.Controls.Add(stepsLabel);
-            approvalTab.Controls.Add(approverSteps);
-            approvalTab.Controls.Add(moveUp);
-            approvalTab.Controls.Add(moveDown);
-            approvalTab.Controls.Add(saveApproval);
 
             clearanceTab.Text = "Clearance Settings";
             clearanceTab.Padding = new Padding(30);
@@ -202,8 +142,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             configTabs.ResumeLayout(false);
             leaveTab.ResumeLayout(false);
             leaveTab.PerformLayout();
-            approvalTab.ResumeLayout(false);
-            approvalTab.PerformLayout();
             clearanceTab.ResumeLayout(false);
             clearanceTab.PerformLayout();
             ResumeLayout(false);
@@ -211,7 +149,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
         private TabControl configTabs;
         private TabPage leaveTab;
-        private TabPage approvalTab;
         private TabPage clearanceTab;
         private Label leaveCategoryLabel;
         private ComboBox leaveCategory;
@@ -219,17 +156,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
         private CheckBox requireClearance;
         private CheckBox allowCarryOver;
         private Button saveLeave;
-        private Label approverLabel;
-        private ComboBox approverRole;
-        private Button addApprover;
-        private CheckBox bypassApproval;
-        private RadioButton sequentialApproval;
-        private RadioButton parallelApproval;
-        private Label stepsLabel;
-        private ListBox approverSteps;
-        private Button moveUp;
-        private Button moveDown;
-        private Button saveApproval;
         private Label departmentLabel;
         private ComboBox clearanceDepartment;
         private Button addDepartment;
