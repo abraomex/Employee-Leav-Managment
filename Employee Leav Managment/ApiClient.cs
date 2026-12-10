@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -17,7 +17,6 @@ namespace EmployeeLeaveManagment.Desktop
         }
 
         public LoginResponseDto? CurrentLogin { get; set; }
-
 
         private async Task<List<T>> GetListAsync<T>(string url)
         {
@@ -195,6 +194,5 @@ namespace EmployeeLeaveManagment.Desktop
 
         public Task<bool> UpdateSettingAsync(int id, SettingInputDto settingDto) =>
             PutAsync($"api/configuration/{id}", settingDto);
->>>>>>> master
     }
 }
