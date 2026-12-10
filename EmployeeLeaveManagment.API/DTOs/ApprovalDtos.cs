@@ -16,6 +16,18 @@ public class ApprovalDto
     public DateTime? ApprovedAt { get; set; }
 }
 
+public class CreateApprovalDto
+{
+    [Range(1, int.MaxValue)]
+    public int LeaveRequestId { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int ApproverId { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int ApprovalStepId { get; set; }
+}
+
 public class UpdateApprovalDto
 {
     [Required, StringLength(30)]
