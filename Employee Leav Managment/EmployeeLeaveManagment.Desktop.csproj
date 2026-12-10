@@ -13,4 +13,8 @@
     <Folder Include="DTOs\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\EmployeeLeaveManagment.Contracts\EmployeeLeaveManagment.Contracts.csproj" />
+  </ItemGroup>
+
 </Project>

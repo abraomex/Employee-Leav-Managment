@@ -1,12 +1,30 @@
+using System.Linq.Expressions;
 using EmployeeLeaveManagment.API.DTOs;
 using EmployeeLeaveManagment.API.Interfaces;
 using EmployeeLeaveManagment.Data.Context;
+using EmployeeLeaveManagment.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace EmployeeLeaveManagment.API.Services;
 
 public class LeaveBalanceService : ILeaveBalanceService
 {
+    private static readonly Expression<Func<LeaveBalance, LeaveBalanceDto>> ToDto = balance => new LeaveBalanceDto
+    {
+        Id = balance.Id,
+        EmployeeId = balance.EmployeeId,
+        EmployeeName = balance.Employee.FullName,
+        LeaveTypeId = balance.LeaveTypeId,
+        LeaveTypeName = balance.LeaveType.Name,
+        Year = balance.Year,
+        BaseDays = balance.BaseDays,
+        CarryDays = balance.CarryDays,
+        BonusDays = balance.BonusDays,
+        TotalDays = balance.TotalDays,
+        UsedDays = balance.UsedDays,
+        RemainingDays = balance.RemainingDays
+    };
+
     private readonly AppDbContext _context;
 
     public LeaveBalanceService(AppDbContext context)
@@ -16,44 +34,14 @@ public class LeaveBalanceService : ILeaveBalanceService
 
     public async Task<List<LeaveBalanceDto>> GetAllAsync()
     {
-        return await _context.LeaveBalances
-            .Select(balance => new LeaveBalanceDto
-            {
-                Id = balance.Id,
-                EmployeeId = balance.EmployeeId,
-                EmployeeName = balance.Employee.FullName,
-                LeaveTypeId = balance.LeaveTypeId,
-                LeaveTypeName = balance.LeaveType.Name,
-                Year = balance.Year,
-                BaseDays = balance.BaseDays,
-                CarryDays = balance.CarryDays,
-                BonusDays = balance.BonusDays,
-                TotalDays = balance.TotalDays,
-                UsedDays = balance.UsedDays,
-                RemainingDays = balance.RemainingDays
-            })
-            .ToListAsync();
+        return await _context.LeaveBalances.Select(ToDto).ToListAsync();
     }
 
     public async Task<LeaveBalanceDto?> GetByIdAsync(int id)
     {
         return await _context.LeaveBalances
             .Where(balance => balance.Id == id)
-            .Select(balance => new LeaveBalanceDto
-            {
-                Id = balance.Id,
-                EmployeeId = balance.EmployeeId,
-                EmployeeName = balance.Employee.FullName,
-                LeaveTypeId = balance.LeaveTypeId,
-                LeaveTypeName = balance.LeaveType.Name,
-                Year = balance.Year,
-                BaseDays = balance.BaseDays,
-                CarryDays = balance.CarryDays,
-                BonusDays = balance.BonusDays,
-                TotalDays = balance.TotalDays,
-                UsedDays = balance.UsedDays,
-                RemainingDays = balance.RemainingDays
-            })
+            .Select(ToDto)
             .FirstOrDefaultAsync();
     }
 
@@ -61,21 +49,7 @@ public class LeaveBalanceService : ILeaveBalanceService
     {
         return await _context.LeaveBalances
             .Where(balance => balance.EmployeeId == employeeId)
-            .Select(balance => new LeaveBalanceDto
-            {
-                Id = balance.Id,
-                EmployeeId = balance.EmployeeId,
-                EmployeeName = balance.Employee.FullName,
-                LeaveTypeId = balance.LeaveTypeId,
-                LeaveTypeName = balance.LeaveType.Name,
-                Year = balance.Year,
-                BaseDays = balance.BaseDays,
-                CarryDays = balance.CarryDays,
-                BonusDays = balance.BonusDays,
-                TotalDays = balance.TotalDays,
-                UsedDays = balance.UsedDays,
-                RemainingDays = balance.RemainingDays
-            })
+            .Select(ToDto)
             .ToListAsync();
     }
 }

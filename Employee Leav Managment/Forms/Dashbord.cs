@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using EmployeeLeaveManagment.Contracts;
 using EmployeeLeaveManagment.Desktop.DTOs;
 
 namespace EmployeeLeaveManagment.Desktop.Forms
@@ -48,20 +49,20 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
         private static bool IsPending(string status)
         {
-            return string.Equals(status, "Submitted", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(status, "Pending", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(status, LeaveRequestStatus.Submitted, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(status, ApprovalStatus.Pending, StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool IsApproved(string status)
         {
-            return string.Equals(status, "Approved", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(status, "Pending Clearance", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(status, "Completed", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(status, LeaveRequestStatus.Approved, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(status, LeaveRequestStatus.PendingClearance, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(status, LeaveRequestStatus.Completed, StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool IsRejected(string status)
         {
-            return string.Equals(status, "Rejected", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(status, LeaveRequestStatus.Rejected, StringComparison.OrdinalIgnoreCase);
         }
     }
 }

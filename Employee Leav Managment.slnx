@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Employee Leav Managment/EmployeeLeaveManagment.Desktop.csproj" />
   <Project Path="EmployeeLeaveManagment.API/EmployeeLeaveManagment.API.csproj" Id="0f34cc01-c2e6-4b41-b7d2-b9a352fb7963" />
+  <Project Path="EmployeeLeaveManagment.Contracts/EmployeeLeaveManagment.Contracts.csproj" />
   <Project Path="EmployeeLeaveManagment.Data/EmployeeLeaveManagment.Data.csproj" Id="f082996b-ef94-4263-804a-43852f6cc919" />
 </Solution>

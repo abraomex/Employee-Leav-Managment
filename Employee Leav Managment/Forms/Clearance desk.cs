@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using EmployeeLeaveManagment.Contracts;
 using EmployeeLeaveManagment.Desktop.DTOs;
 
 namespace EmployeeLeaveManagment.Desktop.Forms
@@ -24,8 +25,8 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             compStatus.Items.AddRange(new object[]
             {
                 "All Clearance",
-                "Pending Clearance",
-                "Completed"
+                ClearanceStatus.Pending,
+                ClearanceStatus.Completed
             });
 
             compStatus.SelectedIndex = 0;
@@ -105,31 +106,23 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             string? selectedStatus = compStatus.SelectedItem?.ToString();
             string? selectedView = comboBox1.SelectedItem?.ToString();
 
-            foreach (DataGridViewRow row in dataGridView1.Rows)
+            GridFilter.Apply(dataGridView1, row =>
             {
-                if (row.IsNewRow)
-                {
-                    continue;
-                }
-
-                string clearanceId = row.Cells[0].Value?.ToString() ?? string.Empty;
-                string name = row.Cells[1].Value?.ToString() ?? string.Empty;
-                string employeeCode = row.Cells[2].Value?.ToString() ?? string.Empty;
-                string status = row.Cells[8].Value?.ToString() ?? string.Empty;
+                string clearanceId = GridFilter.Cell(row, 0);
+                string name = GridFilter.Cell(row, 1);
+                string employeeCode = GridFilter.Cell(row, 2);
+                string status = GridFilter.Cell(row, 8);
                 ClearanceRow? clearanceRow = row.Tag as ClearanceRow;
                 string department = clearanceRow?.Department ?? string.Empty;
 
-                bool matchesSearch = string.IsNullOrWhiteSpace(searchText)
-                    || clearanceId.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-                    || name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-                    || employeeCode.Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
+                bool matchesSearch = GridFilter.ContainsAny(searchText, clearanceId, name, employeeCode);
                 bool matchesStatus = selectedStatus == "All Clearance" || status == selectedStatus;
                 bool matchesView = selectedView == "All Employee"
                     || selectedView == "My Department" && string.Equals(department, currentDepartment, StringComparison.OrdinalIgnoreCase)
                     || selectedView == "My Clearance" && string.Equals(name, currentName, StringComparison.OrdinalIgnoreCase);
 
-                row.Visible = matchesSearch && matchesStatus && matchesView;
-            }
+                return matchesSearch && matchesStatus && matchesView;
+            });
         }
 
         private async void ClearanceGrid_CellContentClick(object? sender, DataGridViewCellEventArgs e)
@@ -214,8 +207,8 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                 statusComboBox.Location = new Point(120, 174);
                 statusComboBox.Size = new Size(200, 27);
                 statusComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
-                statusComboBox.Items.AddRange(new object[] { "Pending Clearance", "Completed" });
-                statusComboBox.SelectedItem = clearance.Status == "Completed" ? "Completed" : "Pending Clearance";
+                statusComboBox.Items.AddRange(new object[] { ClearanceStatus.Pending, ClearanceStatus.Completed });
+                statusComboBox.SelectedItem = clearance.Status == ClearanceStatus.Completed ? ClearanceStatus.Completed : ClearanceStatus.Pending;
 
                 Label commentLabel = new() { AutoSize = true, Location = new Point(20, 218), Text = "Comment" };
                 commentTextBox.Location = new Point(120, 214);
@@ -254,13 +247,13 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
             private async void SaveButton_Click(object? sender, EventArgs e)
             {
-                string status = statusComboBox.SelectedItem?.ToString() ?? "Pending Clearance";
+                string status = statusComboBox.SelectedItem?.ToString() ?? ClearanceStatus.Pending;
 
                 bool updated = await apiClient.UpdateClearanceAsync(clearance.Id, new UpdateClearanceDto
                 {
                     Status = status,
                     Comments = commentTextBox.Text.Trim(),
-                    CompletedByUserId = status == "Completed" ? apiClient.CurrentLogin?.UserId : null
+                    CompletedByUserId = status == ClearanceStatus.Completed ? apiClient.CurrentLogin?.UserId : null
                 });
 
                 if (updated)

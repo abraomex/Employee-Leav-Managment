@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using EmployeeLeaveManagment.Contracts;
 using EmployeeLeaveManagment.Data.Context;
 using EmployeeLeaveManagment.Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +40,7 @@ internal static class WorkflowAdvancer
                         ClearanceNumber = $"CLR-{request.RequestNumber}-{department.Department.Code}",
                         LeaveRequestId = request.Id,
                         ClearanceDepartmentId = department.Id,
-                        Status = "Pending Clearance"
+                        Status = ClearanceStatus.Pending
                     };
 
                     context.Clearances.Add(clearance);
@@ -54,14 +59,14 @@ internal static class WorkflowAdvancer
                     await context.SaveChangesAsync();
                 }
 
-                request.Status = "Pending Clearance";
+                request.Status = LeaveRequestStatus.PendingClearance;
                 request.UpdatedAt = DateTime.UtcNow;
                 await context.SaveChangesAsync();
                 return;
             }
         }
 
-        request.Status = "Completed";
+        request.Status = LeaveRequestStatus.Completed;
         request.UpdatedAt = DateTime.UtcNow;
         await context.SaveChangesAsync();
     }

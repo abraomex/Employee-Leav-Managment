@@ -1,3 +1,5 @@
+using EmployeeLeaveManagment.Contracts;
+
 namespace EmployeeLeaveManagment.Desktop.DTOs;
 
 public class EmployeeDto
@@ -24,7 +26,7 @@ public class CreateEmployeeDto
     public string PhoneNumber { get; set; } = string.Empty;
     public string JobTitle { get; set; } = string.Empty;
     public DateTime? HireDate { get; set; }
-    public string Status { get; set; } = "Active";
+    public string Status { get; set; } = EmployeeStatus.Active;
     public int DepartmentId { get; set; }
 }
 

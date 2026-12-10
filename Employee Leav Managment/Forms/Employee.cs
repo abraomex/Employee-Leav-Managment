@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using EmployeeLeaveManagment.Contracts;
 using EmployeeLeaveManagment.Desktop.DTOs;
 
 namespace EmployeeLeaveManagment.Desktop.Forms
@@ -19,9 +20,9 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             comStatus.Items.AddRange(new object[]
             {
                 "All status",
-                "Active",
-                "Deactivated",
-                "Suspended"
+                EmployeeStatus.Active,
+                EmployeeStatus.Deactivated,
+                EmployeeStatus.Suspended
             });
 
             comDepart.SelectedIndex = 0;
@@ -114,27 +115,20 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             string department = comDepart.SelectedItem?.ToString() ?? "All departments";
             string status = comStatus.SelectedItem?.ToString() ?? "All status";
 
-            foreach (DataGridViewRow row in dataGridView1.Rows)
+            GridFilter.Apply(dataGridView1, row =>
             {
-                if (row.IsNewRow)
-                {
-                    continue;
-                }
-
-                string code = row.Cells[0].Value?.ToString() ?? string.Empty;
-                string name = row.Cells[1].Value?.ToString() ?? string.Empty;
+                string code = GridFilter.Cell(row, 0);
+                string name = GridFilter.Cell(row, 1);
                 EmployeeDto? employee = row.Tag as EmployeeDto;
                 string rowDepartment = employee?.DepartmentName ?? string.Empty;
                 string rowStatus = employee?.Status ?? string.Empty;
 
-                bool matchesSearch = string.IsNullOrWhiteSpace(searchText)
-                    || code.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-                    || name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
+                bool matchesSearch = GridFilter.ContainsAny(searchText, code, name);
                 bool matchesDepartment = department == "All departments" || rowDepartment == department;
                 bool matchesStatus = status == "All status" || rowStatus == status;
 
-                row.Visible = matchesSearch && matchesDepartment && matchesStatus;
-            }
+                return matchesSearch && matchesDepartment && matchesStatus;
+            });
         }
 
         private async void OpenAddEmployee(object? sender, EventArgs e)
@@ -203,7 +197,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
         private async Task DeleteEmployeeAsync(EmployeeDto employee)
         {
-            DialogResult confirm = MessageBox.Show(this, $"Delete {employee.FullName}?", "Confirm delete", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            DialogResult confirm = MessageBox.Show(this, $"Deactivate {employee.FullName}?", "Confirm deactivate", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
 
             if (confirm != DialogResult.Yes)
             {
@@ -218,7 +212,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             else
             {
-                Ui.ShowError(this, "Unable to delete the employee.");
+                Ui.ShowError(this, "Unable to deactivate the employee.");
             }
         }
     }

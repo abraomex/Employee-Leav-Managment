@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using EmployeeLeaveManagment.Contracts;
 using EmployeeLeaveManagment.Desktop.DTOs;
 
 namespace EmployeeLeaveManagment.Desktop.Forms
@@ -22,11 +23,11 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             compStatus.Items.AddRange(new object[]
             {
                 "All status",
-                "Approved",
-                "Submitted",
-                "Rejected",
-                "Pending Clearance",
-                "Completed"
+                LeaveRequestStatus.Approved,
+                LeaveRequestStatus.Submitted,
+                LeaveRequestStatus.Rejected,
+                LeaveRequestStatus.PendingClearance,
+                LeaveRequestStatus.Completed
             });
 
             compStatus.SelectedIndex = 0;
@@ -91,27 +92,20 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             string? selectedStatus = compStatus.SelectedItem?.ToString();
             string? selectedDepartment = comboBox2.SelectedItem?.ToString();
 
-            foreach (DataGridViewRow row in dataGridView1.Rows)
+            GridFilter.Apply(dataGridView1, row =>
             {
-                if (row.IsNewRow)
-                {
-                    continue;
-                }
-
-                string employeeCode = row.Cells[0].Value?.ToString() ?? string.Empty;
-                string employeeName = row.Cells[1].Value?.ToString() ?? string.Empty;
-                string status = row.Cells[5].Value?.ToString() ?? string.Empty;
+                string employeeCode = GridFilter.Cell(row, 0);
+                string employeeName = GridFilter.Cell(row, 1);
+                string status = GridFilter.Cell(row, 5);
                 ApprovalRow? approvalRow = row.Tag as ApprovalRow;
                 string department = approvalRow?.Department ?? string.Empty;
 
-                bool matchesSearch = string.IsNullOrWhiteSpace(searchText)
-                    || employeeCode.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-                    || employeeName.Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
+                bool matchesSearch = GridFilter.ContainsAny(searchText, employeeCode, employeeName);
                 bool matchesStatus = selectedStatus == "All status" || status == selectedStatus;
                 bool matchesDepartment = selectedDepartment == "All departments" || department == selectedDepartment;
 
-                row.Visible = matchesSearch && matchesStatus && matchesDepartment;
-            }
+                return matchesSearch && matchesStatus && matchesDepartment;
+            });
         }
 
         private async void ApprovalGrid_CellContentClick(object? sender, DataGridViewCellEventArgs e)
@@ -170,7 +164,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                 this.apiClient = apiClient;
 
                 pending = approvals
-                    .Where(item => string.Equals(item.Status, "Pending", StringComparison.OrdinalIgnoreCase))
+                    .Where(item => string.Equals(item.Status, ApprovalStatus.Pending, StringComparison.OrdinalIgnoreCase))
                     .OrderBy(item => item.StepNumber)
                     .FirstOrDefault();
 
@@ -274,7 +268,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                     return;
                 }
 
-                string status = actionComboBox.SelectedIndex == 1 ? "Rejected" : "Approved";
+                string status = actionComboBox.SelectedIndex == 1 ? ApprovalStatus.Rejected : ApprovalStatus.Approved;
 
                 bool updated = await apiClient.UpdateApprovalAsync(pending.Id, new UpdateApprovalDto
                 {

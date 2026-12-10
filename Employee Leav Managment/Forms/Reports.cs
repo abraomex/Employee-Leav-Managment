@@ -98,28 +98,21 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             string? selectedGender = comboBox2.SelectedItem?.ToString();
             string? selectedLeaveType = comboBox1.SelectedItem?.ToString();
 
-            foreach (DataGridViewRow row in dataGridView3.Rows)
+            GridFilter.Apply(dataGridView3, row =>
             {
-                if (row.IsNewRow)
-                {
-                    continue;
-                }
+                string employeeCode = GridFilter.Cell(row, 0);
+                string employeeName = GridFilter.Cell(row, 1);
+                string gender = GridFilter.Cell(row, 2);
+                string department = GridFilter.Cell(row, 3);
+                string leaveType = GridFilter.Cell(row, 4);
 
-                string employeeCode = row.Cells[0].Value?.ToString() ?? string.Empty;
-                string employeeName = row.Cells[1].Value?.ToString() ?? string.Empty;
-                string gender = row.Cells[2].Value?.ToString() ?? string.Empty;
-                string department = row.Cells[3].Value?.ToString() ?? string.Empty;
-                string leaveType = row.Cells[4].Value?.ToString() ?? string.Empty;
-
-                bool matchesSearch = string.IsNullOrWhiteSpace(searchText)
-                    || employeeCode.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-                    || employeeName.Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
+                bool matchesSearch = GridFilter.ContainsAny(searchText, employeeCode, employeeName);
                 bool matchesDepartment = selectedDepartment == "All departments" || department == selectedDepartment;
                 bool matchesGender = selectedGender == "All" || gender == selectedGender;
                 bool matchesLeaveType = selectedLeaveType == "All Leave Types" || leaveType == selectedLeaveType;
 
-                row.Visible = matchesSearch && matchesDepartment && matchesGender && matchesLeaveType;
-            }
+                return matchesSearch && matchesDepartment && matchesGender && matchesLeaveType;
+            });
         }
 
         private void ExportButton_Click(object? sender, EventArgs e)

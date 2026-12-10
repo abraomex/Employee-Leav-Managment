@@ -1,5 +1,7 @@
+using System.Linq.Expressions;
 using EmployeeLeaveManagment.API.DTOs;
 using EmployeeLeaveManagment.API.Interfaces;
+using EmployeeLeaveManagment.Contracts;
 using EmployeeLeaveManagment.Data.Context;
 using EmployeeLeaveManagment.Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +10,20 @@ namespace EmployeeLeaveManagment.API.Services;
 
 public class ApprovalService : IApprovalService
 {
+    private static readonly Expression<Func<Approval, ApprovalDto>> ToDto = approval => new ApprovalDto
+    {
+        Id = approval.Id,
+        LeaveRequestId = approval.LeaveRequestId,
+        ApproverId = approval.ApproverId,
+        ApproverName = approval.Approver != null ? approval.Approver.UserName : string.Empty,
+        ApprovalStepId = approval.ApprovalStepId,
+        StepNumber = approval.ApprovalStep.StepNumber,
+        StepName = approval.ApprovalStep.Name,
+        Status = approval.Status,
+        Comments = approval.Comments,
+        ApprovedAt = approval.ApprovedAt
+    };
+
     private readonly AppDbContext _context;
 
     public ApprovalService(AppDbContext context)
@@ -17,40 +33,14 @@ public class ApprovalService : IApprovalService
 
     public async Task<List<ApprovalDto>> GetAllAsync()
     {
-        return await _context.Approvals
-            .Select(approval => new ApprovalDto
-            {
-                Id = approval.Id,
-                LeaveRequestId = approval.LeaveRequestId,
-                ApproverId = approval.ApproverId,
-                ApproverName = approval.Approver != null ? approval.Approver.UserName : string.Empty,
-                ApprovalStepId = approval.ApprovalStepId,
-                StepNumber = approval.ApprovalStep.StepNumber,
-                StepName = approval.ApprovalStep.Name,
-                Status = approval.Status,
-                Comments = approval.Comments,
-                ApprovedAt = approval.ApprovedAt
-            })
-            .ToListAsync();
+        return await _context.Approvals.Select(ToDto).ToListAsync();
     }
 
     public async Task<ApprovalDto?> GetByIdAsync(int id)
     {
         return await _context.Approvals
             .Where(approval => approval.Id == id)
-            .Select(approval => new ApprovalDto
-            {
-                Id = approval.Id,
-                LeaveRequestId = approval.LeaveRequestId,
-                ApproverId = approval.ApproverId,
-                ApproverName = approval.Approver != null ? approval.Approver.UserName : string.Empty,
-                ApprovalStepId = approval.ApprovalStepId,
-                StepNumber = approval.ApprovalStep.StepNumber,
-                StepName = approval.ApprovalStep.Name,
-                Status = approval.Status,
-                Comments = approval.Comments,
-                ApprovedAt = approval.ApprovedAt
-            })
+            .Select(ToDto)
             .FirstOrDefaultAsync();
     }
 
@@ -58,19 +48,7 @@ public class ApprovalService : IApprovalService
     {
         return await _context.Approvals
             .Where(approval => approval.LeaveRequestId == leaveRequestId)
-            .Select(approval => new ApprovalDto
-            {
-                Id = approval.Id,
-                LeaveRequestId = approval.LeaveRequestId,
-                ApproverId = approval.ApproverId,
-                ApproverName = approval.Approver != null ? approval.Approver.UserName : string.Empty,
-                ApprovalStepId = approval.ApprovalStepId,
-                StepNumber = approval.ApprovalStep.StepNumber,
-                StepName = approval.ApprovalStep.Name,
-                Status = approval.Status,
-                Comments = approval.Comments,
-                ApprovedAt = approval.ApprovedAt
-            })
+            .Select(ToDto)
             .ToListAsync();
     }
 
@@ -105,21 +83,21 @@ public class ApprovalService : IApprovalService
             return true;
         }
 
-        if (string.Equals(dto.Status, "Rejected", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(dto.Status, ApprovalStatus.Rejected, StringComparison.OrdinalIgnoreCase))
         {
-            request.Status = "Rejected";
+            request.Status = LeaveRequestStatus.Rejected;
             request.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
             return true;
         }
 
-        if (!string.Equals(dto.Status, "Approved", StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(dto.Status, ApprovalStatus.Approved, StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
         bool allApproved = request.Approvals.Count > 0
-            && request.Approvals.All(item => string.Equals(item.Status, "Approved", StringComparison.OrdinalIgnoreCase));
+            && request.Approvals.All(item => string.Equals(item.Status, ApprovalStatus.Approved, StringComparison.OrdinalIgnoreCase));
 
         if (allApproved)
         {
@@ -128,7 +106,7 @@ public class ApprovalService : IApprovalService
         }
 
         Approval? next = request.Approvals
-            .Where(item => string.Equals(item.Status, "Pending", StringComparison.OrdinalIgnoreCase))
+            .Where(item => string.Equals(item.Status, ApprovalStatus.Pending, StringComparison.OrdinalIgnoreCase))
             .OrderBy(item => item.ApprovalStep.StepNumber)
             .FirstOrDefault();
 

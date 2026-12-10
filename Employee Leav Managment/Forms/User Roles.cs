@@ -95,24 +95,17 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             string searchText = textBox1.Text.Trim();
             string? selectedStatus = compStatus.SelectedItem?.ToString();
 
-            foreach (DataGridViewRow row in dataGridView1.Rows)
+            GridFilter.Apply(dataGridView1, row =>
             {
-                if (row.IsNewRow)
-                {
-                    continue;
-                }
+                string roleName = GridFilter.Cell(row, 0);
+                string roleKey = GridFilter.Cell(row, 1);
+                string status = GridFilter.Cell(row, 4);
 
-                string roleName = row.Cells[0].Value?.ToString() ?? string.Empty;
-                string roleKey = row.Cells[1].Value?.ToString() ?? string.Empty;
-                string status = row.Cells[4].Value?.ToString() ?? string.Empty;
-
-                bool matchesSearch = string.IsNullOrWhiteSpace(searchText)
-                    || roleName.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-                    || roleKey.Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
+                bool matchesSearch = GridFilter.ContainsAny(searchText, roleName, roleKey);
                 bool matchesStatus = selectedStatus == "All Status" || status == selectedStatus;
 
-                row.Visible = matchesSearch && matchesStatus;
-            }
+                return matchesSearch && matchesStatus;
+            });
         }
 
         private sealed class RoleDialog : Form

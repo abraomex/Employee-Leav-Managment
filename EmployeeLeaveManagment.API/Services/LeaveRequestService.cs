@@ -1,5 +1,7 @@
+using System.Linq.Expressions;
 using EmployeeLeaveManagment.API.DTOs;
 using EmployeeLeaveManagment.API.Interfaces;
+using EmployeeLeaveManagment.Contracts;
 using EmployeeLeaveManagment.Data.Context;
 using EmployeeLeaveManagment.Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +10,21 @@ namespace EmployeeLeaveManagment.API.Services;
 
 public class LeaveRequestService : ILeaveRequestService
 {
+    private static readonly Expression<Func<LeaveRequest, LeaveRequestDto>> ToDto = request => new LeaveRequestDto
+    {
+        Id = request.Id,
+        RequestNumber = request.RequestNumber,
+        EmployeeId = request.EmployeeId,
+        EmployeeName = request.Employee.FullName,
+        LeaveTypeId = request.LeaveTypeId,
+        LeaveTypeName = request.LeaveType.Name,
+        StartDate = request.StartDate,
+        EndDate = request.EndDate,
+        Days = request.Days,
+        Status = request.Status,
+        Reason = request.Reason
+    };
+
     private readonly AppDbContext _context;
 
     public LeaveRequestService(AppDbContext context)
@@ -17,42 +34,14 @@ public class LeaveRequestService : ILeaveRequestService
 
     public async Task<List<LeaveRequestDto>> GetAllAsync()
     {
-        return await _context.LeaveRequests
-            .Select(request => new LeaveRequestDto
-            {
-                Id = request.Id,
-                RequestNumber = request.RequestNumber,
-                EmployeeId = request.EmployeeId,
-                EmployeeName = request.Employee.FullName,
-                LeaveTypeId = request.LeaveTypeId,
-                LeaveTypeName = request.LeaveType.Name,
-                StartDate = request.StartDate,
-                EndDate = request.EndDate,
-                Days = request.Days,
-                Status = request.Status,
-                Reason = request.Reason
-            })
-            .ToListAsync();
+        return await _context.LeaveRequests.Select(ToDto).ToListAsync();
     }
 
     public async Task<LeaveRequestDto?> GetByIdAsync(int id)
     {
         return await _context.LeaveRequests
             .Where(request => request.Id == id)
-            .Select(request => new LeaveRequestDto
-            {
-                Id = request.Id,
-                RequestNumber = request.RequestNumber,
-                EmployeeId = request.EmployeeId,
-                EmployeeName = request.Employee.FullName,
-                LeaveTypeId = request.LeaveTypeId,
-                LeaveTypeName = request.LeaveType.Name,
-                StartDate = request.StartDate,
-                EndDate = request.EndDate,
-                Days = request.Days,
-                Status = request.Status,
-                Reason = request.Reason
-            })
+            .Select(ToDto)
             .FirstOrDefaultAsync();
     }
 
@@ -82,7 +71,7 @@ public class LeaveRequestService : ILeaveRequestService
             StartDate = dto.StartDate,
             EndDate = dto.EndDate,
             Days = days,
-            Status = "Submitted",
+            Status = LeaveRequestStatus.Submitted,
             Reason = dto.Reason,
             SubmittedAt = DateTime.UtcNow
         };
@@ -104,7 +93,7 @@ public class LeaveRequestService : ILeaveRequestService
                     LeaveRequestId = request.Id,
                     ApprovalStepId = step.Id,
                     ApproverId = approverId,
-                    Status = "Pending"
+                    Status = ApprovalStatus.Pending
                 });
             }
 

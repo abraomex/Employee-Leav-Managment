@@ -46,19 +46,8 @@ namespace EmployeeLeaveManagment.Desktop.Forms
         {
             string searchText = textSerach.Text.Trim();
 
-            foreach (DataGridViewRow row in dataGridView1.Rows)
-            {
-                if (row.IsNewRow)
-                {
-                    continue;
-                }
-
-                string code = row.Cells[0].Value?.ToString() ?? string.Empty;
-                string name = row.Cells[1].Value?.ToString() ?? string.Empty;
-                row.Visible = string.IsNullOrWhiteSpace(searchText)
-                    || code.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-                    || name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
-            }
+            GridFilter.Apply(dataGridView1, row =>
+                GridFilter.ContainsAny(searchText, GridFilter.Cell(row, 0), GridFilter.Cell(row, 1)));
         }
 
         private async void OpenAddDepartment(object? sender, EventArgs e)

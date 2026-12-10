@@ -1,5 +1,7 @@
+using System.Linq.Expressions;
 using EmployeeLeaveManagment.API.DTOs;
 using EmployeeLeaveManagment.API.Interfaces;
+using EmployeeLeaveManagment.Contracts;
 using EmployeeLeaveManagment.Data.Context;
 using EmployeeLeaveManagment.Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +10,20 @@ namespace EmployeeLeaveManagment.API.Services;
 
 public class ClearanceService : IClearanceService
 {
+    private static readonly Expression<Func<Clearance, ClearanceDto>> ToDto = clearance => new ClearanceDto
+    {
+        Id = clearance.Id,
+        ClearanceNumber = clearance.ClearanceNumber,
+        EmployeeName = clearance.LeaveRequest.Employee.FullName,
+        LeaveRequestId = clearance.LeaveRequestId,
+        ClearanceDepartmentId = clearance.ClearanceDepartmentId,
+        ClearanceDepartmentName = clearance.ClearanceDepartment.Department.Name,
+        Status = clearance.Status,
+        Comments = clearance.Comments,
+        CompletedAt = clearance.CompletedAt,
+        CompletedByUserId = clearance.CompletedByUserId
+    };
+
     private readonly AppDbContext _context;
 
     public ClearanceService(AppDbContext context)
@@ -17,40 +33,14 @@ public class ClearanceService : IClearanceService
 
     public async Task<List<ClearanceDto>> GetAllAsync()
     {
-        return await _context.Clearances
-            .Select(clearance => new ClearanceDto
-            {
-                Id = clearance.Id,
-                ClearanceNumber = clearance.ClearanceNumber,
-                EmployeeName = clearance.LeaveRequest.Employee.FullName,
-                LeaveRequestId = clearance.LeaveRequestId,
-                ClearanceDepartmentId = clearance.ClearanceDepartmentId,
-                ClearanceDepartmentName = clearance.ClearanceDepartment.Department.Name,
-                Status = clearance.Status,
-                Comments = clearance.Comments,
-                CompletedAt = clearance.CompletedAt,
-                CompletedByUserId = clearance.CompletedByUserId
-            })
-            .ToListAsync();
+        return await _context.Clearances.Select(ToDto).ToListAsync();
     }
 
     public async Task<ClearanceDto?> GetByIdAsync(int id)
     {
         return await _context.Clearances
             .Where(clearance => clearance.Id == id)
-            .Select(clearance => new ClearanceDto
-            {
-                Id = clearance.Id,
-                ClearanceNumber = clearance.ClearanceNumber,
-                EmployeeName = clearance.LeaveRequest.Employee.FullName,
-                LeaveRequestId = clearance.LeaveRequestId,
-                ClearanceDepartmentId = clearance.ClearanceDepartmentId,
-                ClearanceDepartmentName = clearance.ClearanceDepartment.Department.Name,
-                Status = clearance.Status,
-                Comments = clearance.Comments,
-                CompletedAt = clearance.CompletedAt,
-                CompletedByUserId = clearance.CompletedByUserId
-            })
+            .Select(ToDto)
             .FirstOrDefaultAsync();
     }
 
@@ -61,7 +51,7 @@ public class ClearanceService : IClearanceService
             ClearanceNumber = $"CLR{DateTime.Now:yyyyMMddHHmmss}",
             LeaveRequestId = dto.LeaveRequestId,
             ClearanceDepartmentId = dto.ClearanceDepartmentId,
-            Status = "Pending Clearance",
+            Status = ClearanceStatus.Pending,
             Comments = string.Empty
         };
 
@@ -86,7 +76,7 @@ public class ClearanceService : IClearanceService
             clearance.CompletedByUserId = dto.CompletedByUserId;
         }
 
-        if (string.Equals(dto.Status, "Completed", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(dto.Status, ClearanceStatus.Completed, StringComparison.OrdinalIgnoreCase))
         {
             clearance.CompletedAt ??= DateTime.UtcNow;
         }
@@ -108,11 +98,11 @@ public class ClearanceService : IClearanceService
         }
 
         bool allCompleted = request.Clearances.Count > 0
-            && request.Clearances.All(item => string.Equals(item.Status, "Completed", StringComparison.OrdinalIgnoreCase));
+            && request.Clearances.All(item => string.Equals(item.Status, ClearanceStatus.Completed, StringComparison.OrdinalIgnoreCase));
 
         if (allCompleted)
         {
-            request.Status = "Completed";
+            request.Status = LeaveRequestStatus.Completed;
             request.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
         }

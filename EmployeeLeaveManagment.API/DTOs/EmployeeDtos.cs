@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using EmployeeLeaveManagment.Contracts;
 
 namespace EmployeeLeaveManagment.API.DTOs;
 
@@ -40,7 +41,7 @@ public class CreateEmployeeDto
     public DateTime? HireDate { get; set; }
 
     [Required, StringLength(30)]
-    public string Status { get; set; } = "Active";
+    public string Status { get; set; } = EmployeeStatus.Active;
 
     [Range(1, int.MaxValue)]
     public int DepartmentId { get; set; }

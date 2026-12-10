@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using EmployeeLeaveManagment.Contracts;
 using EmployeeLeaveManagment.Desktop.DTOs;
 
 namespace EmployeeLeaveManagment.Desktop.Forms
@@ -84,7 +85,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                 PhoneNumber = textBox7.Text.Trim(),
                 JobTitle = textBox6.Text.Trim(),
                 HireDate = dateTimePicker1.Value.Date,
-                Status = employee?.Status ?? "Active",
+                Status = employee?.Status ?? EmployeeStatus.Active,
                 DepartmentId = comboBox2.SelectedValue is int departmentId ? departmentId : 0
             };
         }
@@ -100,7 +101,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                 PhoneNumber = textBox7.Text.Trim(),
                 JobTitle = textBox6.Text.Trim(),
                 HireDate = dateTimePicker1.Value.Date,
-                Status = employee?.Status ?? "Active",
+                Status = employee?.Status ?? EmployeeStatus.Active,
                 DepartmentId = comboBox2.SelectedValue is int departmentId ? departmentId : 0
             };
         }

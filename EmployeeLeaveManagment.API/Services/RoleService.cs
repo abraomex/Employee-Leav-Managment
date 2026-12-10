@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using EmployeeLeaveManagment.API.DTOs;
 using EmployeeLeaveManagment.API.Interfaces;
 using EmployeeLeaveManagment.Data.Context;
@@ -8,6 +9,14 @@ namespace EmployeeLeaveManagment.API.Services;
 
 public class RoleService : IRoleService
 {
+    private static readonly Expression<Func<Role, RoleDto>> ToDto = role => new RoleDto
+    {
+        Id = role.Id,
+        Name = role.Name,
+        Key = role.Key,
+        IsActive = role.IsActive
+    };
+
     private readonly AppDbContext _context;
 
     public RoleService(AppDbContext context)
@@ -17,28 +26,14 @@ public class RoleService : IRoleService
 
     public async Task<List<RoleDto>> GetAllAsync()
     {
-        return await _context.Roles
-            .Select(role => new RoleDto
-            {
-                Id = role.Id,
-                Name = role.Name,
-                Key = role.Key,
-                IsActive = role.IsActive
-            })
-            .ToListAsync();
+        return await _context.Roles.Select(ToDto).ToListAsync();
     }
 
     public async Task<RoleDto?> GetByIdAsync(int id)
     {
         return await _context.Roles
             .Where(role => role.Id == id)
-            .Select(role => new RoleDto
-            {
-                Id = role.Id,
-                Name = role.Name,
-                Key = role.Key,
-                IsActive = role.IsActive
-            })
+            .Select(ToDto)
             .FirstOrDefaultAsync();
     }
 
