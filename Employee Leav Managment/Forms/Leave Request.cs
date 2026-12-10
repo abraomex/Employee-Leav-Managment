@@ -1,71 +1,137 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
 using System.Linq;
-using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using EmployeeLeaveManagment.Contracts;
+using EmployeeLeaveManagment.Desktop.DTOs;
 
 namespace EmployeeLeaveManagment.Desktop.Forms
 {
     public partial class Leave_Request : Form
     {
-        public Leave_Request()
+        private readonly ApiClient apiClient;
+        private List<EmployeeDto> employees = new();
+        private List<LeaveTypeDto> leaveTypes = new();
+
+        public Leave_Request(ApiClient apiClient)
         {
+            this.apiClient = apiClient;
             InitializeComponent();
+
+            compStatus.Items.Clear();
+            compStatus.Items.AddRange(new object[]
+            {
+                "All Status",
+                LeaveRequestStatus.Submitted,
+                LeaveRequestStatus.Approved,
+                LeaveRequestStatus.Rejected,
+                LeaveRequestStatus.PendingClearance,
+                LeaveRequestStatus.Completed,
+                LeaveRequestStatus.Cancelled
+            });
 
             compStatus.SelectedIndex = 0;
             comboBox2.SelectedIndex = 0;
-
-            AddRequestRow("LR001", "Employee 1", "EMP001", "Annual Leave", "01/06/2026", "03/06/2026", "3", "Submitted", "My Request");
-            AddRequestRow("LR002", "Employee 2", "EMP002", "Sick Leave", "05/06/2026", "06/06/2026", "2", "Approved", "Other Request");
-            AddRequestRow("LR003", "Employee 3", "EMP003", "Annual Leave", "10/06/2026", "12/06/2026", "3", "Under Review", "Other Request");
-            AddRequestRow("LR004", "Employee 4", "EMP004", "Emergency Leave", "15/06/2026", "16/06/2026", "2", "Rejected", "Other Request");
 
             textBox1.TextChanged += LeaveRequestFilterChanged;
             compStatus.SelectedIndexChanged += LeaveRequestFilterChanged;
             comboBox2.SelectedIndexChanged += LeaveRequestFilterChanged;
             button1.Click += NewRequestButton_Click;
+            dataGridView1.CellContentClick += LeaveRequestGrid_CellContentClick;
 
-            AddLeaveTypeRow("AL", "Annual Leave", "20", "0", "No", "Edit");
-            AddLeaveTypeRow("SL", "Sick Leave", "10", "3 months", "No", "Edit");
-            AddLeaveTypeRow("EL", "Emergency Leave", "5", "6 months", "Yes", "Edit");
             textBox2.TextChanged += LeaveTypeFilterChanged;
             button2.Click += NewTypeButton_Click;
 
-            AddEntitlementRow("EMP001", "Employee 1", "Department 1", "20", "2", "0", "22", "3");
-            AddEntitlementRow("EMP002", "Employee 2", "Department 2", "10", "0", "1", "11", "2");
-            AddEntitlementRow("EMP003", "Employee 3", "Department 3", "20", "1", "0", "21", "5");
-            AddEntitlementRow("EMP004", "Employee 4", "Department 4", "5", "0", "0", "5", "1");
-
             textBox3.TextChanged += EntitlementFilterChanged;
-            button3.Click += GenerateButton_Click;
+            button3.Click += RefreshBalancesButton_Click;
         }
 
-        private void AddRequestRow(
-            string requestId,
-            string name,
-            string employeeCode,
-            string leaveType,
-            string startDate,
-            string endDate,
-            string days,
-            string status,
-            string requestScope)
+        private async Task LoadAsync()
         {
-            int rowIndex = dataGridView1.Rows.Add(
-                requestId,
-                name,
-                employeeCode,
-                leaveType,
-                startDate,
-                endDate,
-                days,
-                status,
-                "Review");
+            employees = await apiClient.GetAllEmployeesAsync();
+            leaveTypes = await apiClient.GetAllLeaveTypesAsync();
+            var requests = await apiClient.GetAllLeaveRequestsAsync();
+            var balances = await apiClient.GetAllLeaveBalancesAsync();
 
-            dataGridView1.Rows[rowIndex].Tag = requestScope;
+            PopulateRequests(requests);
+            PopulateLeaveTypes();
+            PopulateBalances(balances);
+        }
+
+        private void PopulateRequests(List<LeaveRequestDto> requests)
+        {
+            Dictionary<int, EmployeeDto> employeeById = employees.ToDictionary(employee => employee.Id);
+            string currentName = apiClient.CurrentLogin?.EmployeeName ?? string.Empty;
+
+            dataGridView1.Rows.Clear();
+
+            foreach (LeaveRequestDto request in requests)
+            {
+                string employeeCode = employeeById.TryGetValue(request.EmployeeId, out EmployeeDto? employee)
+                    ? employee.EmployeeCode
+                    : string.Empty;
+
+                int rowIndex = dataGridView1.Rows.Add(
+                    request.RequestNumber,
+                    request.EmployeeName,
+                    employeeCode,
+                    request.LeaveTypeName,
+                    request.StartDate.ToString("dd/MM/yyyy"),
+                    request.EndDate.ToString("dd/MM/yyyy"),
+                    request.Days,
+                    request.Status,
+                    "Review");
+
+                bool isMine = !string.IsNullOrEmpty(currentName)
+                    && string.Equals(request.EmployeeName, currentName, StringComparison.OrdinalIgnoreCase);
+                dataGridView1.Rows[rowIndex].Tag = new LeaveRequestRow
+                {
+                    RequestId = request.Id,
+                    Scope = isMine ? "My Request" : "Other Request"
+                };
+            }
+        }
+
+        private void PopulateLeaveTypes()
+        {
+            dataGridView2.Rows.Clear();
+
+            foreach (LeaveTypeDto leaveType in leaveTypes)
+            {
+                dataGridView2.Rows.Add(
+                    leaveType.Code,
+                    leaveType.Name,
+                    leaveType.AnnualQuota,
+                    leaveType.MinimumServiceMonths,
+                    leaveType.ClearanceRequired ? "Yes" : "No",
+                    "Edit");
+            }
+        }
+
+        private void PopulateBalances(List<LeaveBalanceDto> balances)
+        {
+            Dictionary<int, EmployeeDto> employeeById = employees.ToDictionary(employee => employee.Id);
+            dataGridView3.Rows.Clear();
+
+            foreach (LeaveBalanceDto balance in balances)
+            {
+                string employeeCode = employeeById.TryGetValue(balance.EmployeeId, out EmployeeDto? employee)
+                    ? employee.EmployeeCode
+                    : string.Empty;
+                string department = employee?.DepartmentName ?? string.Empty;
+
+                dataGridView3.Rows.Add(
+                    employeeCode,
+                    balance.EmployeeName,
+                    department,
+                    balance.BaseDays,
+                    balance.CarryDays,
+                    balance.BonusDays,
+                    balance.TotalDays,
+                    balance.UsedDays);
+            }
         }
 
         private void LeaveRequestFilterChanged(object? sender, EventArgs e)
@@ -74,81 +140,60 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             string? selectedStatus = compStatus.SelectedItem?.ToString();
             string? selectedView = comboBox2.SelectedItem?.ToString();
 
-            foreach (DataGridViewRow row in dataGridView1.Rows)
+            GridFilter.Apply(dataGridView1, row =>
             {
-                if (row.IsNewRow)
-                {
-                    continue;
-                }
+                string requestId = GridFilter.Cell(row, 0);
+                string employeeName = GridFilter.Cell(row, 1);
+                string employeeCode = GridFilter.Cell(row, 2);
+                string status = GridFilter.Cell(row, 7);
+                LeaveRequestRow? requestRow = row.Tag as LeaveRequestRow;
+                string requestScope = requestRow?.Scope ?? string.Empty;
 
-                string requestId = row.Cells[0].Value?.ToString() ?? string.Empty;
-                string employeeName = row.Cells[1].Value?.ToString() ?? string.Empty;
-                string employeeCode = row.Cells[2].Value?.ToString() ?? string.Empty;
-                string status = row.Cells[7].Value?.ToString() ?? string.Empty;
-                string requestScope = row.Tag?.ToString() ?? string.Empty;
-
-                bool matchesSearch = string.IsNullOrWhiteSpace(searchText)
-                    || requestId.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-                    || employeeName.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-                    || employeeCode.Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
+                bool matchesSearch = GridFilter.ContainsAny(searchText, requestId, employeeName, employeeCode);
                 bool matchesStatus = selectedStatus == "All Status" || status == selectedStatus;
                 bool matchesView = selectedView == "All Employee"
                     || selectedView == "My Request" && requestScope == "My Request";
 
-                row.Visible = matchesSearch && matchesStatus && matchesView;
-            }
+                return matchesSearch && matchesStatus && matchesView;
+            });
         }
 
-        private void NewRequestButton_Click(object? sender, EventArgs e)
+        private async void NewRequestButton_Click(object? sender, EventArgs e)
         {
-            using LeaveRequestDialog dialog = new();
+            using LeaveRequestDialog dialog = new(employees, leaveTypes);
 
             if (dialog.ShowDialog(this) != DialogResult.OK)
             {
                 return;
             }
 
-            string requestId = $"LR{dataGridView1.Rows.Count + 1:000}";
-            int days = (dialog.EndDate.Date - dialog.StartDate.Date).Days + 1;
+            bool created = await apiClient.CreateLeaveRequestAsync(new CreateLeaveRequestDto
+            {
+                EmployeeId = dialog.EmployeeId,
+                LeaveTypeId = dialog.LeaveTypeId,
+                StartDate = dialog.StartDate,
+                EndDate = dialog.EndDate,
+                Reason = dialog.Reason
+            });
 
-            AddRequestRow(
-                requestId,
-                dialog.EmployeeName,
-                dialog.EmployeeCode,
-                dialog.LeaveType,
-                dialog.StartDate.ToString("dd/MM/yyyy"),
-                dialog.EndDate.ToString("dd/MM/yyyy"),
-                days.ToString(),
-                "Submitted",
-                "My Request");
-
-            LeaveRequestFilterChanged(null, EventArgs.Empty);
-        }
-
-        private void AddLeaveTypeRow(string code, string leaveType, string quota, string minimumService, string clearanceRequired, string action)
-        {
-            dataGridView2.Rows.Add(code, leaveType, quota, minimumService, clearanceRequired, action);
+            if (created)
+            {
+                await LoadAsync();
+            }
+            else
+            {
+                Ui.ShowError(this, "Unable to create the leave request.");
+            }
         }
 
         private void LeaveTypeFilterChanged(object? sender, EventArgs e)
         {
             string searchText = textBox2.Text.Trim();
 
-            foreach (DataGridViewRow row in dataGridView2.Rows)
-            {
-                if (row.IsNewRow)
-                {
-                    continue;
-                }
-
-                bool matchesSearch = string.IsNullOrWhiteSpace(searchText)
-                    || string.Join(" ", row.Cells.Cast<DataGridViewCell>().Select(cell => cell.Value?.ToString()))
-                        .Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
-                row.Visible = matchesSearch;
-            }
+            GridFilter.Apply(dataGridView2, row => GridFilter.ContainsAny(searchText, GridFilter.Text(row)));
         }
 
-        private void NewTypeButton_Click(object? sender, EventArgs e)
+        private async void NewTypeButton_Click(object? sender, EventArgs e)
         {
             using LeaveTypeDialog dialog = new();
 
@@ -157,54 +202,42 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                 return;
             }
 
-            AddLeaveTypeRow(
-                dialog.TypeCode,
-                dialog.LeaveType,
-                dialog.AnnualQuota,
-                dialog.MinimumService,
-                dialog.ClearanceRequired ? "Yes" : "No",
-                "Edit");
-            LeaveTypeFilterChanged(null, EventArgs.Empty);
-        }
+            bool created = await apiClient.CreateLeaveTypeAsync(new CreateLeaveTypeDto
+            {
+                Code = dialog.TypeCode,
+                Name = dialog.LeaveType,
+                AnnualQuota = dialog.AnnualQuota,
+                MinimumServiceMonths = dialog.MinimumService,
+                ClearanceRequired = dialog.ClearanceRequired
+            });
 
-        private void AddEntitlementRow(string employeeCode, string name, string department, string baseDays, string carryDays, string bonusDays, string totalDays, string usedDays)
-        {
-            int rowIndex = dataGridView3.Rows.Add(employeeCode, name, department, baseDays, carryDays, bonusDays, totalDays, usedDays);
-            dataGridView3.Rows[rowIndex].Visible = true;
+            if (created)
+            {
+                leaveTypes = await apiClient.GetAllLeaveTypesAsync();
+                PopulateLeaveTypes();
+                LeaveTypeFilterChanged(null, EventArgs.Empty);
+            }
+            else
+            {
+                Ui.ShowError(this, "Unable to create the leave type.");
+            }
         }
 
         private void EntitlementFilterChanged(object? sender, EventArgs e)
         {
             string searchText = textBox3.Text.Trim();
 
-            foreach (DataGridViewRow row in dataGridView3.Rows)
-            {
-                if (row.IsNewRow)
-                {
-                    continue;
-                }
-
-                bool matchesSearch = string.IsNullOrWhiteSpace(searchText)
-                    || string.Join(" ", row.Cells.Cast<DataGridViewCell>().Select(cell => cell.Value?.ToString()))
-                        .Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
-                row.Visible = matchesSearch;
-            }
+            GridFilter.Apply(dataGridView3, row => GridFilter.ContainsAny(searchText, GridFilter.Text(row)));
         }
 
-        private void GenerateButton_Click(object? sender, EventArgs e)
+        private async void RefreshBalancesButton_Click(object? sender, EventArgs e)
         {
-            using EntitlementDialog dialog = new();
-
-            if (dialog.ShowDialog(this) != DialogResult.OK)
-            {
-                return;
-            }
-
-            AddEntitlementRow(dialog.EmployeeCode, dialog.EmployeeName, dialog.Department, "20", "0", "0", "20", "0");
+            var balances = await apiClient.GetAllLeaveBalancesAsync();
+            PopulateBalances(balances);
             EntitlementFilterChanged(null, EventArgs.Empty);
         }
 
-        private void Leave_Request_Load(object sender, EventArgs e)
+        private async void Leave_Request_Load(object sender, EventArgs e)
         {
             dataGridView3.Location = new Point(8, 42);
             dataGridView3.Size = new Size(tabPage1.ClientSize.Width - 16, tabPage1.ClientSize.Height - 50);
@@ -212,225 +245,88 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             dataGridView3.BringToFront();
             textBox3.BringToFront();
             button3.BringToFront();
+
+            try
+            {
+                await LoadAsync();
+            }
+            catch (Exception)
+            {
+                Ui.ShowError(this, "Unable to load leave data. Is the API running?");
+            }
         }
 
         private void comboBox2_SelectedIndexChanged(object sender, EventArgs e)
         {
+        }
 
+        private async void LeaveRequestGrid_CellContentClick(object? sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+            {
+                return;
+            }
+
+            if (!string.Equals(dataGridView1.Columns[e.ColumnIndex].Name, "Column9", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            if (dataGridView1.Rows[e.RowIndex].Tag is not LeaveRequestRow requestRow)
+            {
+                return;
+            }
+
+            try
+            {
+                LeaveRequestDto? request = await apiClient.GetLeaveRequestByIdAsync(requestRow.RequestId);
+
+                if (request is null)
+                {
+                    Ui.ShowWarning(this, "Leave request not found.", "Not found");
+                    return;
+                }
+
+                using LeaveRequestReviewDialog dialog = new(request);
+
+                if (dialog.ShowDialog(this) != DialogResult.OK || !dialog.ShouldCancel)
+                {
+                    return;
+                }
+
+                if (string.Equals(request.Status, LeaveRequestStatus.Cancelled, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                bool updated = await apiClient.UpdateLeaveRequestAsync(request.Id, new UpdateLeaveRequestDto
+                {
+                    EmployeeId = request.EmployeeId,
+                    LeaveTypeId = request.LeaveTypeId,
+                    StartDate = request.StartDate,
+                    EndDate = request.EndDate,
+                    Reason = request.Reason,
+                    Status = LeaveRequestStatus.Cancelled
+                });
+
+                if (updated)
+                {
+                    await LoadAsync();
+                    LeaveRequestFilterChanged(null, EventArgs.Empty);
+                }
+                else
+                {
+                    Ui.ShowError(this, "Unable to cancel the leave request.");
+                }
+            }
+            catch (Exception)
+            {
+                Ui.ShowError(this, "Unable to open the leave request.");
+            }
         }
 
         private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
-
-        }
-
-        private sealed class LeaveTypeDialog : Form
-        {
-            private readonly TextBox typeCodeTextBox = new();
-            private readonly TextBox leaveTypeTextBox = new();
-            private readonly TextBox annualQuotaTextBox = new();
-            private readonly TextBox minimumServiceTextBox = new();
-            private readonly CheckBox clearanceCheckBox = new();
-
-            public string TypeCode => typeCodeTextBox.Text.Trim();
-            public string LeaveType => leaveTypeTextBox.Text.Trim();
-            public string AnnualQuota => annualQuotaTextBox.Text.Trim();
-            public string MinimumService => minimumServiceTextBox.Text.Trim();
-            public bool ClearanceRequired => clearanceCheckBox.Checked;
-
-            public LeaveTypeDialog()
-            {
-                Text = "New Leave Type";
-                ClientSize = new Size(400, 280);
-                FormBorderStyle = FormBorderStyle.FixedDialog;
-                MaximizeBox = false;
-                MinimizeBox = false;
-                StartPosition = FormStartPosition.CenterParent;
-
-                AddField("Type code", typeCodeTextBox, 20);
-                AddField("Leave type", leaveTypeTextBox, 60);
-                AddField("Annual quota", annualQuotaTextBox, 100);
-                AddField("Minimum service", minimumServiceTextBox, 140);
-
-                clearanceCheckBox.AutoSize = true;
-                clearanceCheckBox.Location = new Point(120, 180);
-                clearanceCheckBox.Text = "Clearance required";
-                Controls.Add(clearanceCheckBox);
-
-                Button cancelButton = new() { DialogResult = DialogResult.Cancel, Location = new Point(215, 225), Size = new Size(75, 30), Text = "Cancel" };
-                Button saveButton = new() { Location = new Point(300, 225), Size = new Size(75, 30), Text = "Save" };
-                saveButton.Click += SaveButton_Click;
-                Controls.Add(cancelButton);
-                Controls.Add(saveButton);
-                AcceptButton = saveButton;
-                CancelButton = cancelButton;
-            }
-
-            private void AddField(string labelText, TextBox textBox, int top)
-            {
-                Controls.Add(new Label { AutoSize = true, Location = new Point(20, top + 5), Text = labelText });
-                textBox.Location = new Point(120, top);
-                textBox.Size = new Size(255, 27);
-                Controls.Add(textBox);
-            }
-
-            private void SaveButton_Click(object? sender, EventArgs e)
-            {
-                if (string.IsNullOrWhiteSpace(TypeCode) || string.IsNullOrWhiteSpace(LeaveType)
-                    || string.IsNullOrWhiteSpace(AnnualQuota) || string.IsNullOrWhiteSpace(MinimumService))
-                {
-                    MessageBox.Show(this, "Complete all leave type fields.", "Missing information", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-
-                DialogResult = DialogResult.OK;
-                Close();
-            }
-        }
-
-        private sealed class EntitlementDialog : Form
-        {
-            private readonly ComboBox employeeComboBox = new();
-
-            public string EmployeeName => employeeComboBox.Text.Split(" - ")[0];
-            public string EmployeeCode => employeeComboBox.Text.Split(" - ")[1];
-            public string Department => employeeComboBox.SelectedIndex switch
-            {
-                0 => "Department 1",
-                1 => "Department 2",
-                2 => "Department 3",
-                _ => "Department 1"
-            };
-            public string LeaveType => "Annual Leave";
-
-            public EntitlementDialog()
-            {
-                Text = "Generate Entitlement";
-                ClientSize = new Size(400, 150);
-                FormBorderStyle = FormBorderStyle.FixedDialog;
-                MaximizeBox = false;
-                MinimizeBox = false;
-                StartPosition = FormStartPosition.CenterParent;
-
-                Controls.Add(new Label { AutoSize = true, Location = new Point(20, 25), Text = "Employee" });
-                employeeComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
-                employeeComboBox.Items.AddRange(new object[] { "Employee 1 - EMP001", "Employee 2 - EMP002", "Employee 3 - EMP003" });
-                employeeComboBox.SelectedIndex = 0;
-                employeeComboBox.Location = new Point(120, 20);
-                employeeComboBox.Size = new Size(250, 27);
-                Controls.Add(employeeComboBox);
-
-                Button cancelButton = new() { DialogResult = DialogResult.Cancel, Location = new Point(205, 90), Size = new Size(75, 30), Text = "Cancel" };
-                Button generateButton = new() { Location = new Point(290, 90), Size = new Size(80, 30), Text = "Generate" };
-                generateButton.Click += (_, _) => { DialogResult = DialogResult.OK; Close(); };
-                Controls.Add(cancelButton);
-                Controls.Add(generateButton);
-                AcceptButton = generateButton;
-                CancelButton = cancelButton;
-            }
-        }
-
-        private sealed class LeaveRequestDialog : Form
-        {
-            private readonly ComboBox employeeComboBox = new();
-            private readonly ComboBox leaveTypeComboBox = new();
-            private readonly DateTimePicker startDatePicker = new();
-            private readonly DateTimePicker endDatePicker = new();
-            private readonly TextBox reasonTextBox = new();
-
-            public string EmployeeName => employeeComboBox.Text.Split(" - ")[0];
-            public string EmployeeCode => employeeComboBox.Text.Split(" - ")[1];
-            public string LeaveType => leaveTypeComboBox.Text;
-            public DateTime StartDate => startDatePicker.Value.Date;
-            public DateTime EndDate => endDatePicker.Value.Date;
-
-            public LeaveRequestDialog()
-            {
-                Text = "New Leave Request";
-                ClientSize = new Size(420, 330);
-                FormBorderStyle = FormBorderStyle.FixedDialog;
-                MaximizeBox = false;
-                MinimizeBox = false;
-                StartPosition = FormStartPosition.CenterParent;
-
-                employeeComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
-                employeeComboBox.Items.AddRange(new object[]
-                {
-                    "Employee 1 - EMP001",
-                    "Employee 2 - EMP002",
-                    "Employee 3 - EMP003",
-                    "Employee 4 - EMP004"
-                });
-                employeeComboBox.SelectedIndex = 0;
-
-                leaveTypeComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
-                leaveTypeComboBox.Items.AddRange(new object[]
-                {
-                    "Annual Leave",
-                    "Sick Leave",
-                    "Emergency Leave"
-                });
-                leaveTypeComboBox.SelectedIndex = 0;
-
-                startDatePicker.Format = DateTimePickerFormat.Short;
-                endDatePicker.Format = DateTimePickerFormat.Short;
-                endDatePicker.Value = DateTime.Today.AddDays(1);
-
-                reasonTextBox.Multiline = true;
-                reasonTextBox.ScrollBars = ScrollBars.Vertical;
-
-                AddField("Employee", employeeComboBox, 20);
-                AddField("Leave type", leaveTypeComboBox, 65);
-                AddField("Start date", startDatePicker, 110);
-                AddField("End date", endDatePicker, 155);
-                AddField("Reason", reasonTextBox, 200);
-
-                Button cancelButton = new()
-                {
-                    DialogResult = DialogResult.Cancel,
-                    Location = new Point(220, 275),
-                    Size = new Size(80, 30),
-                    Text = "Cancel"
-                };
-                Button submitButton = new()
-                {
-                    Location = new Point(310, 275),
-                    Size = new Size(90, 30),
-                    Text = "Submit"
-                };
-                submitButton.Click += SubmitButton_Click;
-
-                Controls.Add(cancelButton);
-                Controls.Add(submitButton);
-                AcceptButton = submitButton;
-                CancelButton = cancelButton;
-            }
-
-            private void AddField(string labelText, Control control, int top)
-            {
-                Controls.Add(new Label
-                {
-                    AutoSize = true,
-                    Location = new Point(20, top + 5),
-                    Text = labelText
-                });
-
-                control.Location = new Point(120, top);
-                control.Size = new Size(280, labelText == "Reason" ? 60 : 27);
-                Controls.Add(control);
-            }
-
-            private void SubmitButton_Click(object? sender, EventArgs e)
-            {
-                if (EndDate < StartDate)
-                {
-                    MessageBox.Show(this, "The end date must be on or after the start date.", "Invalid dates", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-
-                DialogResult = DialogResult.OK;
-                Close();
-            }
         }
     }
 }

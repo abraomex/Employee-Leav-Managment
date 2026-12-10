@@ -2,23 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EmployeeLeaveManagment.API.DTOs;
 
-public class LeaveSettingDto
+public class SettingDto
 {
     public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string Value { get; set; } = string.Empty;
-}
-
-public class ApprovalSettingDto
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string Value { get; set; } = string.Empty;
-}
-
-public class ClearanceSettingDto
-{
-    public int Id { get; set; }
+    public string Category { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Value { get; set; } = string.Empty;
 }

@@ -11,18 +11,19 @@ public class ApprovalConfiguration : IEntityTypeConfiguration<Approval>
         builder.HasKey(approval => approval.Id);
         builder.Property(approval => approval.Status).IsRequired().HasMaxLength(30);
         builder.Property(approval => approval.Comments).HasMaxLength(500);
+        builder.HasIndex(approval => new { approval.LeaveRequestId, approval.ApprovalStepId }).IsUnique();
         builder.HasOne(approval => approval.LeaveRequest)
             .WithMany(request => request.Approvals)
             .HasForeignKey(approval => approval.LeaveRequestId)
-            .OnDelete(DeleteBehavior.NoAction);
-        builder.HasOne(approval => approval.Approver)
-            .WithMany(user => user.Approvals)
-            .HasForeignKey(approval => approval.ApproverId)
-            .OnDelete(DeleteBehavior.NoAction);
+            .OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(approval => approval.ApprovalStep)
             .WithMany(step => step.Approvals)
             .HasForeignKey(approval => approval.ApprovalStepId)
-            .OnDelete(DeleteBehavior.NoAction);
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(approval => approval.Approver)
+            .WithMany(user => user.Approvals)
+            .HasForeignKey(approval => approval.ApproverId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
 
@@ -35,7 +36,12 @@ public class ApprovalStepConfiguration : IEntityTypeConfiguration<ApprovalStep>
         builder.HasIndex(step => new { step.ApprovalWorkflowId, step.StepNumber }).IsUnique();
         builder.HasOne(step => step.ApprovalWorkflow)
             .WithMany(workflow => workflow.Steps)
-            .HasForeignKey(step => step.ApprovalWorkflowId);
+            .HasForeignKey(step => step.ApprovalWorkflowId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(step => step.Role)
+            .WithMany(role => role.ApprovalSteps)
+            .HasForeignKey(step => step.RoleId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -45,8 +51,9 @@ public class ApprovalWorkflowConfiguration : IEntityTypeConfiguration<ApprovalWo
     {
         builder.HasKey(workflow => workflow.Id);
         builder.Property(workflow => workflow.Name).IsRequired().HasMaxLength(100);
-        builder.HasOne(workflow => workflow.Role)
-            .WithMany(role => role.ApprovalWorkflows)
-            .HasForeignKey(workflow => workflow.RoleId);
+        builder.HasOne(workflow => workflow.LeaveType)
+            .WithMany(leaveType => leaveType.ApprovalWorkflows)
+            .HasForeignKey(workflow => workflow.LeaveTypeId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

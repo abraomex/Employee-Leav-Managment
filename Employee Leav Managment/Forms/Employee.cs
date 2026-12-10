@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using EmployeeLeaveManagment.Contracts;
 using EmployeeLeaveManagment.Desktop.DTOs;
 
 namespace EmployeeLeaveManagment.Desktop.Forms
@@ -19,9 +20,9 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             comStatus.Items.AddRange(new object[]
             {
                 "All status",
-                "Active",
-                "Deactivated",
-                "Suspended"
+                EmployeeStatus.Active,
+                EmployeeStatus.Deactivated,
+                EmployeeStatus.Suspended
             });
 
             comDepart.SelectedIndex = 0;
@@ -31,6 +32,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             comDepart.SelectedIndexChanged += EmployeeFilterChanged;
             comStatus.SelectedIndexChanged += EmployeeFilterChanged;
             btnAddEmployee.Click += OpenAddEmployee;
+            dataGridView1.CellContentClick += EmployeeActionClicked;
             Load += Employee_Load;
         }
 
@@ -69,23 +71,42 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
                 foreach (EmployeeDto employee in employees)
                 {
+                    string tenure = employee.HireDate.HasValue ? FormatTenure(employee.HireDate.Value) : "-";
                     int rowIndex = dataGridView1.Rows.Add(
                         employee.EmployeeCode,
                         employee.FullName,
                         employee.Gender,
                         employee.DepartmentName,
-                        string.Empty,
-                        string.Empty,
+                        employee.JobTitle,
+                        employee.HireDate?.ToString("dd/MM/yyyy") ?? "-",
                         employee.Email,
-                        string.Empty,
-                        string.Empty);
-                    dataGridView1.Rows[rowIndex].Tag = new[] { employee.DepartmentName, string.Empty };
+                        tenure,
+                        employee.Status,
+                        "View");
+                    dataGridView1.Rows[rowIndex].Tag = employee;
                 }
             }
             catch (Exception)
             {
-                MessageBox.Show(this, "Unable to load employees. Is the API running?", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to load employees. Is the API running?");
             }
+        }
+
+        private static string FormatTenure(DateTime hireDate)
+        {
+            DateTime now = DateTime.Today;
+            int months = ((now.Year - hireDate.Year) * 12) + now.Month - hireDate.Month;
+            if (now.Day < hireDate.Day)
+            {
+                months--;
+            }
+
+            if (months < 0)
+            {
+                return "-";
+            }
+
+            return $"{months / 12}y {months % 12}m";
         }
 
         private void EmployeeFilterChanged(object? sender, EventArgs e)
@@ -94,26 +115,20 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             string department = comDepart.SelectedItem?.ToString() ?? "All departments";
             string status = comStatus.SelectedItem?.ToString() ?? "All status";
 
-            foreach (DataGridViewRow row in dataGridView1.Rows)
+            GridFilter.Apply(dataGridView1, row =>
             {
-                if (row.IsNewRow)
-                {
-                    continue;
-                }
+                string code = GridFilter.Cell(row, 0);
+                string name = GridFilter.Cell(row, 1);
+                EmployeeDto? employee = row.Tag as EmployeeDto;
+                string rowDepartment = employee?.DepartmentName ?? string.Empty;
+                string rowStatus = employee?.Status ?? string.Empty;
 
-                string code = row.Cells[0].Value?.ToString() ?? string.Empty;
-                string name = row.Cells[1].Value?.ToString() ?? string.Empty;
-                string rowDepartment = row.Tag is string[] values ? values[0] : string.Empty;
-                string rowStatus = row.Tag is string[] statusValues ? statusValues[1] : string.Empty;
-
-                bool matchesSearch = string.IsNullOrWhiteSpace(searchText)
-                    || code.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-                    || name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
+                bool matchesSearch = GridFilter.ContainsAny(searchText, code, name);
                 bool matchesDepartment = department == "All departments" || rowDepartment == department;
                 bool matchesStatus = status == "All status" || rowStatus == status;
 
-                row.Visible = matchesSearch && matchesDepartment && matchesStatus;
-            }
+                return matchesSearch && matchesDepartment && matchesStatus;
+            });
         }
 
         private async void OpenAddEmployee(object? sender, EventArgs e)
@@ -133,7 +148,71 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             else
             {
-                MessageBox.Show(this, "Unable to create the employee.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to create the employee.");
+            }
+        }
+
+        private void EmployeeActionClicked(object? sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex != action.Index)
+            {
+                return;
+            }
+
+            if (dataGridView1.Rows[e.RowIndex].Tag is not EmployeeDto employee)
+            {
+                return;
+            }
+
+            ContextMenuStrip menu = new();
+            ToolStripMenuItem editItem = new("Edit");
+            ToolStripMenuItem deleteItem = new("Delete");
+            editItem.Click += async (_, _) => await EditEmployeeAsync(employee);
+            deleteItem.Click += async (_, _) => await DeleteEmployeeAsync(employee);
+            menu.Items.Add(editItem);
+            menu.Items.Add(deleteItem);
+            menu.Show(dataGridView1, dataGridView1.PointToClient(Cursor.Position));
+        }
+
+        private async Task EditEmployeeAsync(EmployeeDto employee)
+        {
+            using AddEmployee editEmployee = new(apiClient, employee);
+
+            if (editEmployee.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            bool updated = await apiClient.UpdateEmployeeAsync(employee.Id, editEmployee.ToUpdateDto());
+
+            if (updated)
+            {
+                await LoadEmployeesAsync();
+            }
+            else
+            {
+                Ui.ShowError(this, "Unable to update the employee.");
+            }
+        }
+
+        private async Task DeleteEmployeeAsync(EmployeeDto employee)
+        {
+            DialogResult confirm = MessageBox.Show(this, $"Deactivate {employee.FullName}?", "Confirm deactivate", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+
+            if (confirm != DialogResult.Yes)
+            {
+                return;
+            }
+
+            bool deleted = await apiClient.DeleteEmployeeAsync(employee.Id);
+
+            if (deleted)
+            {
+                await LoadEmployeesAsync();
+            }
+            else
+            {
+                Ui.ShowError(this, "Unable to deactivate the employee.");
             }
         }
     }

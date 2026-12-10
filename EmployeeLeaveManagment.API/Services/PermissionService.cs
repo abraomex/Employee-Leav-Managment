@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using EmployeeLeaveManagment.API.DTOs;
 using EmployeeLeaveManagment.API.Interfaces;
 using EmployeeLeaveManagment.Data.Context;
@@ -8,6 +9,13 @@ namespace EmployeeLeaveManagment.API.Services;
 
 public class PermissionService : IPermissionService
 {
+    private static readonly Expression<Func<Permission, PermissionDto>> ToDto = permission => new PermissionDto
+    {
+        Id = permission.Id,
+        Code = permission.Code,
+        Name = permission.Name
+    };
+
     private readonly AppDbContext _context;
 
     public PermissionService(AppDbContext context)
@@ -17,26 +25,15 @@ public class PermissionService : IPermissionService
 
     public async Task<List<PermissionDto>> GetAllAsync()
     {
-        return await _context.Permissions
-            .Select(permission => new PermissionDto
-            {
-                Id = permission.Id,
-                RoleId = permission.RoleId,
-                Name = permission.Name
-            })
-            .ToListAsync();
+        return await _context.Permissions.Select(ToDto).ToListAsync();
     }
 
     public async Task<List<PermissionDto>> GetByRoleIdAsync(int roleId)
     {
-        return await _context.Permissions
-            .Where(permission => permission.RoleId == roleId)
-            .Select(permission => new PermissionDto
-            {
-                Id = permission.Id,
-                RoleId = permission.RoleId,
-                Name = permission.Name
-            })
+        return await _context.RolePermissions
+            .Where(rolePermission => rolePermission.RoleId == roleId)
+            .Select(rolePermission => rolePermission.Permission)
+            .Select(ToDto)
             .ToListAsync();
     }
 
@@ -44,7 +41,7 @@ public class PermissionService : IPermissionService
     {
         Permission permission = new()
         {
-            RoleId = dto.RoleId,
+            Code = dto.Code,
             Name = dto.Name
         };
 

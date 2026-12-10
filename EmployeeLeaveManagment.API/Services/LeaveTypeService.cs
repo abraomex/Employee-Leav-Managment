@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using EmployeeLeaveManagment.API.DTOs;
 using EmployeeLeaveManagment.API.Interfaces;
 using EmployeeLeaveManagment.Data.Context;
@@ -8,6 +9,16 @@ namespace EmployeeLeaveManagment.API.Services;
 
 public class LeaveTypeService : ILeaveTypeService
 {
+    private static readonly Expression<Func<LeaveType, LeaveTypeDto>> ToDto = leaveType => new LeaveTypeDto
+    {
+        Id = leaveType.Id,
+        Code = leaveType.Code,
+        Name = leaveType.Name,
+        AnnualQuota = leaveType.AnnualQuota,
+        MinimumServiceMonths = leaveType.MinimumServiceMonths,
+        ClearanceRequired = leaveType.ClearanceRequired
+    };
+
     private readonly AppDbContext _context;
 
     public LeaveTypeService(AppDbContext context)
@@ -17,32 +28,14 @@ public class LeaveTypeService : ILeaveTypeService
 
     public async Task<List<LeaveTypeDto>> GetAllAsync()
     {
-        return await _context.LeaveTypes
-            .Select(leaveType => new LeaveTypeDto
-            {
-                Id = leaveType.Id,
-                Code = leaveType.Code,
-                Name = leaveType.Name,
-                AnnualQuota = leaveType.AnnualQuota,
-                MinimumServiceMonths = leaveType.MinimumServiceMonths,
-                ClearanceRequired = leaveType.ClearanceRequired
-            })
-            .ToListAsync();
+        return await _context.LeaveTypes.Select(ToDto).ToListAsync();
     }
 
     public async Task<LeaveTypeDto?> GetByIdAsync(int id)
     {
         return await _context.LeaveTypes
             .Where(leaveType => leaveType.Id == id)
-            .Select(leaveType => new LeaveTypeDto
-            {
-                Id = leaveType.Id,
-                Code = leaveType.Code,
-                Name = leaveType.Name,
-                AnnualQuota = leaveType.AnnualQuota,
-                MinimumServiceMonths = leaveType.MinimumServiceMonths,
-                ClearanceRequired = leaveType.ClearanceRequired
-            })
+            .Select(ToDto)
             .FirstOrDefaultAsync();
     }
 

@@ -14,6 +14,7 @@ public class LeaveRequestDto
     public DateTime EndDate { get; set; }
     public int Days { get; set; }
     public string Status { get; set; } = string.Empty;
+    public string Reason { get; set; } = string.Empty;
 }
 
 public class CreateLeaveRequestDto
@@ -29,6 +30,9 @@ public class CreateLeaveRequestDto
 
     [Required]
     public DateTime EndDate { get; set; }
+
+    [StringLength(500)]
+    public string Reason { get; set; } = string.Empty;
 }
 
 public class UpdateLeaveRequestDto : CreateLeaveRequestDto

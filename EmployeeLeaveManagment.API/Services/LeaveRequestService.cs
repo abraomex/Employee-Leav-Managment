@@ -1,5 +1,7 @@
+using System.Linq.Expressions;
 using EmployeeLeaveManagment.API.DTOs;
 using EmployeeLeaveManagment.API.Interfaces;
+using EmployeeLeaveManagment.Contracts;
 using EmployeeLeaveManagment.Data.Context;
 using EmployeeLeaveManagment.Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +10,21 @@ namespace EmployeeLeaveManagment.API.Services;
 
 public class LeaveRequestService : ILeaveRequestService
 {
+    private static readonly Expression<Func<LeaveRequest, LeaveRequestDto>> ToDto = request => new LeaveRequestDto
+    {
+        Id = request.Id,
+        RequestNumber = request.RequestNumber,
+        EmployeeId = request.EmployeeId,
+        EmployeeName = request.Employee.FullName,
+        LeaveTypeId = request.LeaveTypeId,
+        LeaveTypeName = request.LeaveType.Name,
+        StartDate = request.StartDate,
+        EndDate = request.EndDate,
+        Days = request.Days,
+        Status = request.Status,
+        Reason = request.Reason
+    };
+
     private readonly AppDbContext _context;
 
     public LeaveRequestService(AppDbContext context)
@@ -17,110 +34,75 @@ public class LeaveRequestService : ILeaveRequestService
 
     public async Task<List<LeaveRequestDto>> GetAllAsync()
     {
-        return await _context.LeaveRequests
-            .Select(request => new LeaveRequestDto
-            {
-                Id = request.Id,
-                RequestNumber = request.RequestNumber,
-                EmployeeId = request.EmployeeId,
-                EmployeeName = request.Employee.FullName,
-                LeaveTypeId = request.LeaveTypeId,
-                LeaveTypeName = request.LeaveType.Name,
-                StartDate = request.StartDate,
-                EndDate = request.EndDate,
-                Days = request.Days,
-                Status = request.Status
-            })
-            .ToListAsync();
+        return await _context.LeaveRequests.Select(ToDto).ToListAsync();
     }
 
     public async Task<LeaveRequestDto?> GetByIdAsync(int id)
     {
         return await _context.LeaveRequests
             .Where(request => request.Id == id)
-            .Select(request => new LeaveRequestDto
-            {
-                Id = request.Id,
-                RequestNumber = request.RequestNumber,
-                EmployeeId = request.EmployeeId,
-                EmployeeName = request.Employee.FullName,
-                LeaveTypeId = request.LeaveTypeId,
-                LeaveTypeName = request.LeaveType.Name,
-                StartDate = request.StartDate,
-                EndDate = request.EndDate,
-                Days = request.Days,
-                Status = request.Status
-            })
+            .Select(ToDto)
             .FirstOrDefaultAsync();
     }
 
     public async Task<bool> CreateAsync(CreateLeaveRequestDto dto)
     {
-        int days = (dto.EndDate.Date - dto.StartDate.Date).Days + 1;
+        LeaveType? leaveType = await _context.LeaveTypes.FindAsync(dto.LeaveTypeId);
 
-        ApprovalWorkflow? workflow = await _context.ApprovalWorkflows
-            .Include(item => item.Steps)
-            .Where(item => item.Steps.Any())
-            .OrderBy(item => item.Id)
-            .FirstOrDefaultAsync();
-
-        if (workflow is null)
+        if (leaveType is null)
         {
             return false;
         }
 
-        List<ApprovalStep> steps = workflow.Steps
-            .OrderBy(step => step.StepNumber)
-            .ToList();
+        int days = (dto.EndDate.Date - dto.StartDate.Date).Days + 1;
 
-        if (!workflow.IsParallel)
-        {
-            steps = steps.Take(1).ToList();
-        }
+        ApprovalWorkflow? workflow = await _context.ApprovalWorkflows
+            .Include(item => item.Steps)
+            .FirstOrDefaultAsync(item => item.LeaveTypeId == dto.LeaveTypeId);
 
-        List<Approval> approvals = new();
-
-        foreach (ApprovalStep step in steps)
-        {
-            int approverId = await _context.Users
-                .Where(user => user.IsActive && user.UserRoles.Any(userRole =>
-                    userRole.RoleId == step.RoleId && userRole.Role.IsActive))
-                .Select(user => user.Id)
-                .FirstOrDefaultAsync();
-
-            if (approverId == 0)
-            {
-                return false;
-            }
-
-            approvals.Add(new Approval
-            {
-                ApproverId = approverId,
-                ApprovalStepId = step.Id,
-                Status = "Pending",
-                Comments = string.Empty
-            });
-        }
+        bool hasWorkflow = workflow is not null && workflow.Steps.Count > 0;
 
         LeaveRequest request = new()
         {
-            RequestNumber = $"LR{DateTime.Now:yyyyMMddHHmmss}",
+            RequestNumber = $"LR{DateTime.Now:yyyyMMddHHmmssfff}",
             EmployeeId = dto.EmployeeId,
             LeaveTypeId = dto.LeaveTypeId,
+            ApprovalWorkflowId = hasWorkflow ? workflow!.Id : null,
             StartDate = dto.StartDate,
             EndDate = dto.EndDate,
             Days = days,
-            Status = "Pending Approval"
+            Status = LeaveRequestStatus.Submitted,
+            Reason = dto.Reason,
+            SubmittedAt = DateTime.UtcNow
         };
 
         await _context.LeaveRequests.AddAsync(request);
-        foreach (Approval approval in approvals)
+        await _context.SaveChangesAsync();
+
+        if (hasWorkflow)
         {
-            approval.LeaveRequest = request;
+            foreach (ApprovalStep step in workflow!.Steps.OrderBy(item => item.StepNumber))
+            {
+                int? approverId = await _context.UserRoles
+                    .Where(userRole => userRole.RoleId == step.RoleId)
+                    .Select(userRole => (int?)userRole.UserId)
+                    .FirstOrDefaultAsync();
+
+                _context.Approvals.Add(new Approval
+                {
+                    LeaveRequestId = request.Id,
+                    ApprovalStepId = step.Id,
+                    ApproverId = approverId,
+                    Status = ApprovalStatus.Pending
+                });
+            }
+
+            await _context.SaveChangesAsync();
+            return true;
         }
 
-        await _context.Approvals.AddRangeAsync(approvals);
-        return await _context.SaveChangesAsync() > 0;
+        await WorkflowAdvancer.AdvanceAsync(_context, request, leaveType);
+        return true;
     }
 
     public async Task<bool> UpdateAsync(int id, UpdateLeaveRequestDto dto)
@@ -138,6 +120,8 @@ public class LeaveRequestService : ILeaveRequestService
         request.EndDate = dto.EndDate;
         request.Days = (dto.EndDate.Date - dto.StartDate.Date).Days + 1;
         request.Status = dto.Status;
+        request.Reason = dto.Reason;
+        request.UpdatedAt = DateTime.UtcNow;
 
         return await _context.SaveChangesAsync() > 0;
     }

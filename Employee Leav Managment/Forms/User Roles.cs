@@ -1,36 +1,72 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
-using System.Text;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using EmployeeLeaveManagment.Desktop.DTOs;
 
 namespace EmployeeLeaveManagment.Desktop.Forms
 {
     public partial class User_Roles : Form
     {
-        public User_Roles()
+        private readonly ApiClient apiClient;
+
+        public User_Roles(ApiClient apiClient)
         {
+            this.apiClient = apiClient;
             InitializeComponent();
 
             compStatus.SelectedIndex = 0;
 
-            dataGridView1.Rows.Add("Administrator", "ADMIN", "Admin User", "All permissions", "Active", "Edit");
-            dataGridView1.Rows.Add("HR Manager", "HR_MANAGER", "HR User", "Employees, Leave requests", "Active", "Edit");
-            dataGridView1.Rows.Add("Department Manager", "DEPT_MANAGER", "Manager User", "Leave requests, Approvals", "Active", "Edit");
-            dataGridView1.Rows.Add("Employee", "EMPLOYEE", "Employee User", "Leave requests", "InActive", "Edit");
-
             textBox1.TextChanged += UserRoleFilterChanged;
             compStatus.SelectedIndexChanged += UserRoleFilterChanged;
+            button1.Click += CreateRoleButton_Click;
+            Load += User_Roles_Load;
         }
 
-        private void User_Roles_Load(object sender, EventArgs e)
+        private async void User_Roles_Load(object sender, EventArgs e)
         {
-
+            try
+            {
+                await LoadRolesAsync();
+            }
+            catch (Exception)
+            {
+                Ui.ShowError(this, "Unable to load roles. Is the API running?");
+            }
         }
 
-        private void button1_Click(object sender, EventArgs e)
+        private async Task LoadRolesAsync()
+        {
+            var roles = await apiClient.GetAllRolesAsync();
+            var users = await apiClient.GetAllUsersAsync();
+            var userRoles = await apiClient.GetAllUserRolesAsync();
+            Dictionary<int, string> userNames = users.ToDictionary(user => user.Id, user => user.UserName);
+
+            dataGridView1.Rows.Clear();
+
+            foreach (RoleDto role in roles)
+            {
+                string assignedUsers = string.Join(", ", userRoles
+                    .Where(userRole => userRole.RoleId == role.Id && userNames.ContainsKey(userRole.UserId))
+                    .Select(userRole => userNames[userRole.UserId]));
+
+                var permissions = await apiClient.GetPermissionsByRoleIdAsync(role.Id);
+                string permissionNames = string.Join(", ", permissions.Select(permission => permission.Name));
+
+                int rowIndex = dataGridView1.Rows.Add(
+                    role.Name,
+                    role.Key,
+                    string.IsNullOrWhiteSpace(assignedUsers) ? "-" : assignedUsers,
+                    string.IsNullOrWhiteSpace(permissionNames) ? "-" : permissionNames,
+                    role.IsActive ? "Active" : "InActive",
+                    "Edit");
+                dataGridView1.Rows[rowIndex].Tag = role.IsActive ? "Active" : "InActive";
+            }
+        }
+
+        private async void CreateRoleButton_Click(object? sender, EventArgs e)
         {
             using RoleDialog dialog = new();
             if (dialog.ShowDialog(this) != DialogResult.OK)
@@ -38,14 +74,20 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                 return;
             }
 
-            dataGridView1.Rows.Add(
-                dialog.RoleName,
-                dialog.RoleKey,
-                dialog.AssignedUser,
-                dialog.Permissions,
-                "Active",
-                "Edit");
+            bool created = await apiClient.CreateRoleAsync(new CreateRoleDto
+            {
+                Name = dialog.RoleName,
+                Key = dialog.RoleKey
+            });
 
+            if (created)
+            {
+                await LoadRolesAsync();
+            }
+            else
+            {
+                Ui.ShowError(this, "Unable to create the role.");
+            }
         }
 
         private void UserRoleFilterChanged(object? sender, EventArgs e)
@@ -53,38 +95,28 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             string searchText = textBox1.Text.Trim();
             string? selectedStatus = compStatus.SelectedItem?.ToString();
 
-            foreach (DataGridViewRow row in dataGridView1.Rows)
+            GridFilter.Apply(dataGridView1, row =>
             {
-                if (row.IsNewRow)
-                {
-                    continue;
-                }
+                string roleName = GridFilter.Cell(row, 0);
+                string roleKey = GridFilter.Cell(row, 1);
+                string status = GridFilter.Cell(row, 4);
 
-                string roleName = row.Cells[0].Value?.ToString() ?? string.Empty;
-                string roleKey = row.Cells[1].Value?.ToString() ?? string.Empty;
-                string status = row.Cells[4].Value?.ToString() ?? string.Empty;
-
-                bool matchesSearch = string.IsNullOrWhiteSpace(searchText)
-                    || roleName.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-                    || roleKey.Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
+                bool matchesSearch = GridFilter.ContainsAny(searchText, roleName, roleKey);
                 bool matchesStatus = selectedStatus == "All Status" || status == selectedStatus;
 
-                row.Visible = matchesSearch && matchesStatus;
-            }
-
+                return matchesSearch && matchesStatus;
+            });
         }
 
         private sealed class RoleDialog : Form
         {
             private readonly TextBox roleNameTextBox = new();
             private readonly TextBox roleKeyTextBox = new();
-            private readonly TextBox assignedUserTextBox = new();
-            private readonly TextBox permissionsTextBox = new();
 
             public RoleDialog()
             {
                 Text = "Create Role";
-                ClientSize = new Size(360, 250);
+                ClientSize = new Size(360, 160);
                 FormBorderStyle = FormBorderStyle.FixedDialog;
                 MaximizeBox = false;
                 MinimizeBox = false;
@@ -93,20 +125,18 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
                 AddField("Role name", roleNameTextBox, 20);
                 AddField("Role key", roleKeyTextBox, 65);
-                AddField("Assigned user", assignedUserTextBox, 110);
-                AddField("Permissions", permissionsTextBox, 155);
 
                 Button cancelButton = new()
                 {
                     Text = "Cancel",
                     DialogResult = DialogResult.Cancel,
-                    Location = new Point(180, 205),
+                    Location = new Point(180, 115),
                     Size = new Size(75, 28)
                 };
                 Button createButton = new()
                 {
                     Text = "Create",
-                    Location = new Point(265, 205),
+                    Location = new Point(265, 115),
                     Size = new Size(75, 28)
                 };
                 createButton.Click += CreateButton_Click;
@@ -119,8 +149,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
             public string RoleName => roleNameTextBox.Text.Trim();
             public string RoleKey => roleKeyTextBox.Text.Trim();
-            public string AssignedUser => assignedUserTextBox.Text.Trim();
-            public string Permissions => permissionsTextBox.Text.Trim();
 
             private void AddField(string labelText, TextBox textBox, int top)
             {
@@ -137,12 +165,9 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
             private void CreateButton_Click(object? sender, EventArgs e)
             {
-                if (string.IsNullOrWhiteSpace(RoleName)
-                    || string.IsNullOrWhiteSpace(RoleKey)
-                    || string.IsNullOrWhiteSpace(AssignedUser)
-                    || string.IsNullOrWhiteSpace(Permissions))
+                if (string.IsNullOrWhiteSpace(RoleName) || string.IsNullOrWhiteSpace(RoleKey))
                 {
-                    MessageBox.Show(this, "Complete all role fields.", "Create Role", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, "Role name and key are required.", "Create Role", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 

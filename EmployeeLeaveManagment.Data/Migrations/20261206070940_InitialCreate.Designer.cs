@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace EmployeeLeaveManagment.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261205080101_AddModelConfigurationsAndSeed")]
-    partial class AddModelConfigurationsAndSeed
+    [Migration("20261206070940_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -39,7 +39,7 @@ namespace EmployeeLeaveManagment.Data.Migrations
                     b.Property<DateTime?>("ApprovedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("ApproverId")
+                    b.Property<int?>("ApproverId")
                         .HasColumnType("int");
 
                     b.Property<string>("Comments")
@@ -61,32 +61,10 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     b.HasIndex("ApproverId");
 
-                    b.HasIndex("LeaveRequestId");
+                    b.HasIndex("LeaveRequestId", "ApprovalStepId")
+                        .IsUnique();
 
                     b.ToTable("Approvals");
-                });
-
-            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.ApprovalSetting", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("Value")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("ApprovalSettings");
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.ApprovalStep", b =>
@@ -105,10 +83,15 @@ namespace EmployeeLeaveManagment.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
                     b.Property<int>("StepNumber")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
 
                     b.HasIndex("ApprovalWorkflowId", "StepNumber")
                         .IsUnique();
@@ -124,17 +107,17 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("LeaveTypeId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("RoleId")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("RoleId");
+                    b.HasIndex("LeaveTypeId");
 
                     b.ToTable("ApprovalWorkflows");
                 });
@@ -197,7 +180,7 @@ namespace EmployeeLeaveManagment.Data.Migrations
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("EmployeeId")
+                    b.Property<int?>("CompletedByUserId")
                         .HasColumnType("int");
 
                     b.Property<int>("LeaveRequestId")
@@ -215,9 +198,10 @@ namespace EmployeeLeaveManagment.Data.Migrations
                     b.HasIndex("ClearanceNumber")
                         .IsUnique();
 
-                    b.HasIndex("EmployeeId");
+                    b.HasIndex("CompletedByUserId");
 
-                    b.HasIndex("LeaveRequestId");
+                    b.HasIndex("LeaveRequestId", "ClearanceDepartmentId")
+                        .IsUnique();
 
                     b.ToTable("Clearances");
                 });
@@ -233,14 +217,10 @@ namespace EmployeeLeaveManagment.Data.Migrations
                     b.Property<int>("DepartmentId")
                         .HasColumnType("int");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("DepartmentId");
+                    b.HasIndex("DepartmentId")
+                        .IsUnique();
 
                     b.ToTable("ClearanceDepartments");
                 });
@@ -266,12 +246,13 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClearanceDepartmentId");
+                    b.HasIndex("ClearanceDepartmentId", "Name")
+                        .IsUnique();
 
                     b.ToTable("ClearanceItems");
                 });
 
-            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.ClearanceSetting", b =>
+            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.ClearanceItemStatus", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -279,19 +260,31 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<int>("ClearanceId")
+                        .HasColumnType("int");
 
-                    b.Property<string>("Value")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                    b.Property<int>("ClearanceItemId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ClearedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ClearedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsCleared")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
-                    b.ToTable("ClearanceSettings");
+                    b.HasIndex("ClearanceItemId");
+
+                    b.HasIndex("ClearedByUserId");
+
+                    b.HasIndex("ClearanceId", "ClearanceItemId")
+                        .IsUnique();
+
+                    b.ToTable("ClearanceItemStatuses");
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Department", b =>
@@ -302,18 +295,13 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("ActivePersonnel")
-                        .HasColumnType("int");
-
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
-                    b.Property<string>("HeadName")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                    b.Property<int?>("ManagerEmployeeId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -325,17 +313,9 @@ namespace EmployeeLeaveManagment.Data.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
-                    b.ToTable("Departments");
+                    b.HasIndex("ManagerEmployeeId");
 
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            ActivePersonnel = 1,
-                            Code = "GEN",
-                            HeadName = "System",
-                            Name = "General"
-                        });
+                    b.ToTable("Departments");
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Employee", b =>
@@ -369,7 +349,20 @@ namespace EmployeeLeaveManagment.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<DateTime?>("HireDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("JobTitle")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
@@ -385,18 +378,6 @@ namespace EmployeeLeaveManagment.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Employees");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            DepartmentId = 1,
-                            Email = "admin@example.com",
-                            EmployeeCode = "EMP000",
-                            FullName = "System Administrator",
-                            Gender = "Male",
-                            PhoneNumber = "0000000000"
-                        });
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.LeaveBalance", b =>
@@ -406,6 +387,15 @@ namespace EmployeeLeaveManagment.Data.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BaseDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BonusDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CarryDays")
+                        .HasColumnType("int");
 
                     b.Property<int>("EmployeeId")
                         .HasColumnType("int");
@@ -435,48 +425,6 @@ namespace EmployeeLeaveManagment.Data.Migrations
                     b.ToTable("LeaveBalances");
                 });
 
-            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.LeaveEntitlement", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("BaseDays")
-                        .HasColumnType("int");
-
-                    b.Property<int>("BonusDays")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CarryDays")
-                        .HasColumnType("int");
-
-                    b.Property<int>("EmployeeId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("LeaveTypeId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("TotalDays")
-                        .HasColumnType("int");
-
-                    b.Property<int>("UsedDays")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Year")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("LeaveTypeId");
-
-                    b.HasIndex("EmployeeId", "LeaveTypeId", "Year")
-                        .IsUnique();
-
-                    b.ToTable("LeaveEntitlements");
-                });
-
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.LeaveRequest", b =>
                 {
                     b.Property<int>("Id")
@@ -484,6 +432,15 @@ namespace EmployeeLeaveManagment.Data.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ApprovalWorkflowId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CurrentStepNumber")
+                        .HasColumnType("int");
 
                     b.Property<int>("Days")
                         .HasColumnType("int");
@@ -496,6 +453,11 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     b.Property<int>("LeaveTypeId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("RequestNumber")
                         .IsRequired()
@@ -510,7 +472,15 @@ namespace EmployeeLeaveManagment.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ApprovalWorkflowId");
 
                     b.HasIndex("EmployeeId");
 
@@ -520,29 +490,6 @@ namespace EmployeeLeaveManagment.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("LeaveRequests");
-                });
-
-            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.LeaveSetting", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("Value")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("LeaveSettings");
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.LeaveType", b =>
@@ -578,35 +525,6 @@ namespace EmployeeLeaveManagment.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("LeaveTypes");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            AnnualQuota = 20,
-                            ClearanceRequired = false,
-                            Code = "AL",
-                            MinimumServiceMonths = 0,
-                            Name = "Annual Leave"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            AnnualQuota = 10,
-                            ClearanceRequired = false,
-                            Code = "SL",
-                            MinimumServiceMonths = 3,
-                            Name = "Sick Leave"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            AnnualQuota = 5,
-                            ClearanceRequired = true,
-                            Code = "EL",
-                            MinimumServiceMonths = 6,
-                            Name = "Emergency Leave"
-                        });
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Permission", b =>
@@ -617,45 +535,22 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("RoleId")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("RoleId");
+                    b.HasIndex("Code")
+                        .IsUnique();
 
                     b.ToTable("Permissions");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Name = "All",
-                            RoleId = 1
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Name = "Employees, LeaveRequests",
-                            RoleId = 2
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Name = "LeaveRequests, Approvals",
-                            RoleId = 3
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Name = "LeaveRequests",
-                            RoleId = 4
-                        });
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Role", b =>
@@ -685,36 +580,52 @@ namespace EmployeeLeaveManagment.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Roles");
+                });
 
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            IsActive = true,
-                            Key = "ADMIN",
-                            Name = "Administrator"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            IsActive = true,
-                            Key = "HR_MANAGER",
-                            Name = "HR Manager"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            IsActive = true,
-                            Key = "DEPT_MANAGER",
-                            Name = "Department Manager"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            IsActive = true,
-                            Key = "EMPLOYEE",
-                            Name = "Employee"
-                        });
+            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.RolePermission", b =>
+                {
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PermissionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("RoleId", "PermissionId");
+
+                    b.HasIndex("PermissionId");
+
+                    b.ToTable("RolePermissions");
+                });
+
+            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Setting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Category", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Settings");
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.User", b =>
@@ -725,7 +636,7 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("EmployeeId")
+                    b.Property<int?>("EmployeeId")
                         .HasColumnType("int");
 
                     b.Property<bool>("IsActive")
@@ -743,22 +654,14 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("EmployeeId");
+                    b.HasIndex("EmployeeId")
+                        .IsUnique()
+                        .HasFilter("[EmployeeId] IS NOT NULL");
 
                     b.HasIndex("UserName")
                         .IsUnique();
 
                     b.ToTable("Users");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            EmployeeId = 1,
-                            IsActive = true,
-                            PasswordHash = "admin",
-                            UserName = "admin"
-                        });
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.UserRole", b =>
@@ -774,13 +677,6 @@ namespace EmployeeLeaveManagment.Data.Migrations
                     b.HasIndex("RoleId");
 
                     b.ToTable("UserRoles");
-
-                    b.HasData(
-                        new
-                        {
-                            UserId = 1,
-                            RoleId = 1
-                        });
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Approval", b =>
@@ -788,19 +684,18 @@ namespace EmployeeLeaveManagment.Data.Migrations
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.ApprovalStep", "ApprovalStep")
                         .WithMany("Approvals")
                         .HasForeignKey("ApprovalStepId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.User", "Approver")
                         .WithMany("Approvals")
                         .HasForeignKey("ApproverId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.LeaveRequest", "LeaveRequest")
                         .WithMany("Approvals")
                         .HasForeignKey("LeaveRequestId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("ApprovalStep");
@@ -818,18 +713,25 @@ namespace EmployeeLeaveManagment.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("EmployeeLeaveManagment.Data.Entities.Role", "Role")
+                        .WithMany("ApprovalSteps")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("ApprovalWorkflow");
+
+                    b.Navigation("Role");
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.ApprovalWorkflow", b =>
                 {
-                    b.HasOne("EmployeeLeaveManagment.Data.Entities.Role", "Role")
+                    b.HasOne("EmployeeLeaveManagment.Data.Entities.LeaveType", "LeaveType")
                         .WithMany("ApprovalWorkflows")
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("LeaveTypeId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
-                    b.Navigation("Role");
+                    b.Navigation("LeaveType");
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.AuditLog", b =>
@@ -847,24 +749,23 @@ namespace EmployeeLeaveManagment.Data.Migrations
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.ClearanceDepartment", "ClearanceDepartment")
                         .WithMany("Clearances")
                         .HasForeignKey("ClearanceDepartmentId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("EmployeeLeaveManagment.Data.Entities.Employee", "Employee")
-                        .WithMany("Clearances")
-                        .HasForeignKey("EmployeeId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                    b.HasOne("EmployeeLeaveManagment.Data.Entities.User", "CompletedByUser")
+                        .WithMany()
+                        .HasForeignKey("CompletedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.LeaveRequest", "LeaveRequest")
                         .WithMany("Clearances")
                         .HasForeignKey("LeaveRequestId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("ClearanceDepartment");
 
-                    b.Navigation("Employee");
+                    b.Navigation("CompletedByUser");
 
                     b.Navigation("LeaveRequest");
                 });
@@ -874,7 +775,7 @@ namespace EmployeeLeaveManagment.Data.Migrations
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.Department", "Department")
                         .WithMany("ClearanceDepartments")
                         .HasForeignKey("DepartmentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Department");
@@ -891,12 +792,48 @@ namespace EmployeeLeaveManagment.Data.Migrations
                     b.Navigation("ClearanceDepartment");
                 });
 
+            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.ClearanceItemStatus", b =>
+                {
+                    b.HasOne("EmployeeLeaveManagment.Data.Entities.Clearance", "Clearance")
+                        .WithMany("ItemStatuses")
+                        .HasForeignKey("ClearanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EmployeeLeaveManagment.Data.Entities.ClearanceItem", "ClearanceItem")
+                        .WithMany("ItemStatuses")
+                        .HasForeignKey("ClearanceItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EmployeeLeaveManagment.Data.Entities.User", "ClearedByUser")
+                        .WithMany()
+                        .HasForeignKey("ClearedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Clearance");
+
+                    b.Navigation("ClearanceItem");
+
+                    b.Navigation("ClearedByUser");
+                });
+
+            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Department", b =>
+                {
+                    b.HasOne("EmployeeLeaveManagment.Data.Entities.Employee", "ManagerEmployee")
+                        .WithMany()
+                        .HasForeignKey("ManagerEmployeeId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("ManagerEmployee");
+                });
+
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Employee", b =>
                 {
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.Department", "Department")
                         .WithMany("Employees")
                         .HasForeignKey("DepartmentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Department");
@@ -905,34 +842,15 @@ namespace EmployeeLeaveManagment.Data.Migrations
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.LeaveBalance", b =>
                 {
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.Employee", "Employee")
-                        .WithMany()
+                        .WithMany("LeaveBalances")
                         .HasForeignKey("EmployeeId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.LeaveType", "LeaveType")
-                        .WithMany()
+                        .WithMany("LeaveBalances")
                         .HasForeignKey("LeaveTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Employee");
-
-                    b.Navigation("LeaveType");
-                });
-
-            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.LeaveEntitlement", b =>
-                {
-                    b.HasOne("EmployeeLeaveManagment.Data.Entities.Employee", "Employee")
-                        .WithMany("LeaveEntitlements")
-                        .HasForeignKey("EmployeeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("EmployeeLeaveManagment.Data.Entities.LeaveType", "LeaveType")
-                        .WithMany("LeaveEntitlements")
-                        .HasForeignKey("LeaveTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Employee");
@@ -942,30 +860,45 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.LeaveRequest", b =>
                 {
+                    b.HasOne("EmployeeLeaveManagment.Data.Entities.ApprovalWorkflow", "ApprovalWorkflow")
+                        .WithMany()
+                        .HasForeignKey("ApprovalWorkflowId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.Employee", "Employee")
                         .WithMany("LeaveRequests")
                         .HasForeignKey("EmployeeId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.LeaveType", "LeaveType")
                         .WithMany("LeaveRequests")
                         .HasForeignKey("LeaveTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("ApprovalWorkflow");
 
                     b.Navigation("Employee");
 
                     b.Navigation("LeaveType");
                 });
 
-            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Permission", b =>
+            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.RolePermission", b =>
                 {
+                    b.HasOne("EmployeeLeaveManagment.Data.Entities.Permission", "Permission")
+                        .WithMany("RolePermissions")
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.Role", "Role")
-                        .WithMany("Permissions")
+                        .WithMany("RolePermissions")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Permission");
 
                     b.Navigation("Role");
                 });
@@ -973,10 +906,9 @@ namespace EmployeeLeaveManagment.Data.Migrations
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.User", b =>
                 {
                     b.HasOne("EmployeeLeaveManagment.Data.Entities.Employee", "Employee")
-                        .WithMany("Users")
-                        .HasForeignKey("EmployeeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .WithOne("User")
+                        .HasForeignKey("EmployeeLeaveManagment.Data.Entities.User", "EmployeeId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Employee");
                 });
@@ -1010,11 +942,21 @@ namespace EmployeeLeaveManagment.Data.Migrations
                     b.Navigation("Steps");
                 });
 
+            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Clearance", b =>
+                {
+                    b.Navigation("ItemStatuses");
+                });
+
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.ClearanceDepartment", b =>
                 {
                     b.Navigation("Clearances");
 
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.ClearanceItem", b =>
+                {
+                    b.Navigation("ItemStatuses");
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Department", b =>
@@ -1026,13 +968,11 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Employee", b =>
                 {
-                    b.Navigation("Clearances");
-
-                    b.Navigation("LeaveEntitlements");
+                    b.Navigation("LeaveBalances");
 
                     b.Navigation("LeaveRequests");
 
-                    b.Navigation("Users");
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.LeaveRequest", b =>
@@ -1044,16 +984,23 @@ namespace EmployeeLeaveManagment.Data.Migrations
 
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.LeaveType", b =>
                 {
-                    b.Navigation("LeaveEntitlements");
+                    b.Navigation("ApprovalWorkflows");
+
+                    b.Navigation("LeaveBalances");
 
                     b.Navigation("LeaveRequests");
                 });
 
+            modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Permission", b =>
+                {
+                    b.Navigation("RolePermissions");
+                });
+
             modelBuilder.Entity("EmployeeLeaveManagment.Data.Entities.Role", b =>
                 {
-                    b.Navigation("ApprovalWorkflows");
+                    b.Navigation("ApprovalSteps");
 
-                    b.Navigation("Permissions");
+                    b.Navigation("RolePermissions");
 
                     b.Navigation("UserRoles");
                 });

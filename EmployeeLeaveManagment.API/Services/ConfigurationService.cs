@@ -15,33 +15,36 @@ public class ConfigurationService : IConfigurationService
         _context = context;
     }
 
-    public async Task<List<LeaveSettingDto>> GetLeaveSettingsAsync()
+    public async Task<List<SettingDto>> GetSettingsAsync(string category)
     {
-        return await _context.LeaveSettings
-            .Select(setting => new LeaveSettingDto
+        return await _context.Settings
+            .Where(setting => setting.Category == category)
+            .Select(setting => new SettingDto
             {
                 Id = setting.Id,
+                Category = setting.Category,
                 Name = setting.Name,
                 Value = setting.Value
             })
             .ToListAsync();
     }
 
-    public async Task<bool> CreateLeaveSettingAsync(SettingInputDto dto)
+    public async Task<bool> CreateSettingAsync(string category, SettingInputDto dto)
     {
-        LeaveSetting setting = new()
+        Setting setting = new()
         {
+            Category = category,
             Name = dto.Name,
             Value = dto.Value
         };
 
-        await _context.LeaveSettings.AddAsync(setting);
+        await _context.Settings.AddAsync(setting);
         return await _context.SaveChangesAsync() > 0;
     }
 
-    public async Task<bool> UpdateLeaveSettingAsync(int id, SettingInputDto dto)
+    public async Task<bool> UpdateSettingAsync(int id, SettingInputDto dto)
     {
-        LeaveSetting? setting = await _context.LeaveSettings.FindAsync(id);
+        Setting? setting = await _context.Settings.FindAsync(id);
 
         if (setting is null)
         {
@@ -54,120 +57,16 @@ public class ConfigurationService : IConfigurationService
         return await _context.SaveChangesAsync() > 0;
     }
 
-    public async Task<bool> DeleteLeaveSettingAsync(int id)
+    public async Task<bool> DeleteSettingAsync(int id)
     {
-        LeaveSetting? setting = await _context.LeaveSettings.FindAsync(id);
+        Setting? setting = await _context.Settings.FindAsync(id);
 
         if (setting is null)
         {
             return false;
         }
 
-        _context.LeaveSettings.Remove(setting);
-        return await _context.SaveChangesAsync() > 0;
-    }
-
-    public async Task<List<ApprovalSettingDto>> GetApprovalSettingsAsync()
-    {
-        return await _context.ApprovalSettings
-            .Select(setting => new ApprovalSettingDto
-            {
-                Id = setting.Id,
-                Name = setting.Name,
-                Value = setting.Value
-            })
-            .ToListAsync();
-    }
-
-    public async Task<bool> CreateApprovalSettingAsync(SettingInputDto dto)
-    {
-        ApprovalSetting setting = new()
-        {
-            Name = dto.Name,
-            Value = dto.Value
-        };
-
-        await _context.ApprovalSettings.AddAsync(setting);
-        return await _context.SaveChangesAsync() > 0;
-    }
-
-    public async Task<bool> UpdateApprovalSettingAsync(int id, SettingInputDto dto)
-    {
-        ApprovalSetting? setting = await _context.ApprovalSettings.FindAsync(id);
-
-        if (setting is null)
-        {
-            return false;
-        }
-
-        setting.Name = dto.Name;
-        setting.Value = dto.Value;
-
-        return await _context.SaveChangesAsync() > 0;
-    }
-
-    public async Task<bool> DeleteApprovalSettingAsync(int id)
-    {
-        ApprovalSetting? setting = await _context.ApprovalSettings.FindAsync(id);
-
-        if (setting is null)
-        {
-            return false;
-        }
-
-        _context.ApprovalSettings.Remove(setting);
-        return await _context.SaveChangesAsync() > 0;
-    }
-
-    public async Task<List<ClearanceSettingDto>> GetClearanceSettingsAsync()
-    {
-        return await _context.ClearanceSettings
-            .Select(setting => new ClearanceSettingDto
-            {
-                Id = setting.Id,
-                Name = setting.Name,
-                Value = setting.Value
-            })
-            .ToListAsync();
-    }
-
-    public async Task<bool> CreateClearanceSettingAsync(SettingInputDto dto)
-    {
-        ClearanceSetting setting = new()
-        {
-            Name = dto.Name,
-            Value = dto.Value
-        };
-
-        await _context.ClearanceSettings.AddAsync(setting);
-        return await _context.SaveChangesAsync() > 0;
-    }
-
-    public async Task<bool> UpdateClearanceSettingAsync(int id, SettingInputDto dto)
-    {
-        ClearanceSetting? setting = await _context.ClearanceSettings.FindAsync(id);
-
-        if (setting is null)
-        {
-            return false;
-        }
-
-        setting.Name = dto.Name;
-        setting.Value = dto.Value;
-
-        return await _context.SaveChangesAsync() > 0;
-    }
-
-    public async Task<bool> DeleteClearanceSettingAsync(int id)
-    {
-        ClearanceSetting? setting = await _context.ClearanceSettings.FindAsync(id);
-
-        if (setting is null)
-        {
-            return false;
-        }
-
-        _context.ClearanceSettings.Remove(setting);
+        _context.Settings.Remove(setting);
         return await _context.SaveChangesAsync() > 0;
     }
 }

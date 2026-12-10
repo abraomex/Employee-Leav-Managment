@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using EmployeeLeaveManagment.API.DTOs;
 using EmployeeLeaveManagment.API.Interfaces;
 using EmployeeLeaveManagment.Data.Context;
@@ -8,6 +9,16 @@ namespace EmployeeLeaveManagment.API.Services;
 
 public class DepartmentService : IDepartmentService
 {
+    private static readonly Expression<Func<Department, DepartmentDto>> ToDto = department => new DepartmentDto
+    {
+        Id = department.Id,
+        Code = department.Code,
+        Name = department.Name,
+        ManagerEmployeeId = department.ManagerEmployeeId,
+        ManagerEmployeeName = department.ManagerEmployee != null ? department.ManagerEmployee.FullName : string.Empty,
+        EmployeeCount = department.Employees.Count
+    };
+
     private readonly AppDbContext _context;
 
     public DepartmentService(AppDbContext context)
@@ -17,30 +28,14 @@ public class DepartmentService : IDepartmentService
 
     public async Task<List<DepartmentDto>> GetAllAsync()
     {
-        return await _context.Departments
-            .Select(department => new DepartmentDto
-            {
-                Id = department.Id,
-                Code = department.Code,
-                Name = department.Name,
-                HeadName = department.HeadName,
-                ActivePersonnel = department.ActivePersonnel
-            })
-            .ToListAsync();
+        return await _context.Departments.Select(ToDto).ToListAsync();
     }
 
     public async Task<DepartmentDto?> GetByIdAsync(int id)
     {
         return await _context.Departments
             .Where(department => department.Id == id)
-            .Select(department => new DepartmentDto
-            {
-                Id = department.Id,
-                Code = department.Code,
-                Name = department.Name,
-                HeadName = department.HeadName,
-                ActivePersonnel = department.ActivePersonnel
-            })
+            .Select(ToDto)
             .FirstOrDefaultAsync();
     }
 
@@ -50,8 +45,7 @@ public class DepartmentService : IDepartmentService
         {
             Code = dto.Code,
             Name = dto.Name,
-            HeadName = dto.HeadName,
-            ActivePersonnel = dto.ActivePersonnel
+            ManagerEmployeeId = dto.ManagerEmployeeId
         };
 
         await _context.Departments.AddAsync(department);
@@ -69,8 +63,7 @@ public class DepartmentService : IDepartmentService
 
         department.Code = dto.Code;
         department.Name = dto.Name;
-        department.HeadName = dto.HeadName;
-        department.ActivePersonnel = dto.ActivePersonnel;
+        department.ManagerEmployeeId = dto.ManagerEmployeeId;
 
         await _context.SaveChangesAsync();
         return true;

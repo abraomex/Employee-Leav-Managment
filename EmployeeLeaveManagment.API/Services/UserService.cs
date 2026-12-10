@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using EmployeeLeaveManagment.API.DTOs;
 using EmployeeLeaveManagment.API.Interfaces;
 using EmployeeLeaveManagment.Data.Context;
@@ -8,6 +9,14 @@ namespace EmployeeLeaveManagment.API.Services;
 
 public class UserService : IUserService
 {
+    private static readonly Expression<Func<User, UserDto>> ToDto = user => new UserDto
+    {
+        Id = user.Id,
+        UserName = user.UserName,
+        EmployeeId = user.EmployeeId,
+        IsActive = user.IsActive
+    };
+
     private readonly AppDbContext _context;
 
     public UserService(AppDbContext context)
@@ -17,28 +26,14 @@ public class UserService : IUserService
 
     public async Task<List<UserDto>> GetAllAsync()
     {
-        return await _context.Users
-            .Select(user => new UserDto
-            {
-                Id = user.Id,
-                UserName = user.UserName,
-                EmployeeId = user.EmployeeId,
-                IsActive = user.IsActive
-            })
-            .ToListAsync();
+        return await _context.Users.Select(ToDto).ToListAsync();
     }
 
     public async Task<UserDto?> GetByIdAsync(int id)
     {
         return await _context.Users
             .Where(user => user.Id == id)
-            .Select(user => new UserDto
-            {
-                Id = user.Id,
-                UserName = user.UserName,
-                EmployeeId = user.EmployeeId,
-                IsActive = user.IsActive
-            })
+            .Select(ToDto)
             .FirstOrDefaultAsync();
     }
 

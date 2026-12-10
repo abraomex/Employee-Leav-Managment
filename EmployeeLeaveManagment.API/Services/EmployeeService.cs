@@ -1,5 +1,7 @@
+using System.Linq.Expressions;
 using EmployeeLeaveManagment.API.DTOs;
 using EmployeeLeaveManagment.API.Interfaces;
+using EmployeeLeaveManagment.Contracts;
 using EmployeeLeaveManagment.Data.Context;
 using EmployeeLeaveManagment.Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +10,21 @@ namespace EmployeeLeaveManagment.API.Services;
 
 public class EmployeeService : IEmployeeService
 {
+    private static readonly Expression<Func<Employee, EmployeeDto>> ToDto = employee => new EmployeeDto
+    {
+        Id = employee.Id,
+        EmployeeCode = employee.EmployeeCode,
+        FullName = employee.FullName,
+        Gender = employee.Gender,
+        Email = employee.Email,
+        PhoneNumber = employee.PhoneNumber,
+        JobTitle = employee.JobTitle,
+        HireDate = employee.HireDate,
+        Status = employee.Status,
+        DepartmentId = employee.DepartmentId,
+        DepartmentName = employee.Department.Name
+    };
+
     private readonly AppDbContext _context;
 
     public EmployeeService(AppDbContext context)
@@ -17,36 +34,14 @@ public class EmployeeService : IEmployeeService
 
     public async Task<List<EmployeeDto>> GetAllAsync()
     {
-        return await _context.Employees
-            .Select(employee => new EmployeeDto
-            {
-                Id = employee.Id,
-                EmployeeCode = employee.EmployeeCode,
-                FullName = employee.FullName,
-                Gender = employee.Gender,
-                Email = employee.Email,
-                PhoneNumber = employee.PhoneNumber,
-                DepartmentId = employee.DepartmentId,
-                DepartmentName = employee.Department.Name
-            })
-            .ToListAsync();
+        return await _context.Employees.Select(ToDto).ToListAsync();
     }
 
     public async Task<EmployeeDto?> GetByIdAsync(int id)
     {
         return await _context.Employees
             .Where(employee => employee.Id == id)
-            .Select(employee => new EmployeeDto
-            {
-                Id = employee.Id,
-                EmployeeCode = employee.EmployeeCode,
-                FullName = employee.FullName,
-                Gender = employee.Gender,
-                Email = employee.Email,
-                PhoneNumber = employee.PhoneNumber,
-                DepartmentId = employee.DepartmentId,
-                DepartmentName = employee.Department.Name
-            })
+            .Select(ToDto)
             .FirstOrDefaultAsync();
     }
 
@@ -59,6 +54,9 @@ public class EmployeeService : IEmployeeService
             Gender = dto.Gender,
             Email = dto.Email,
             PhoneNumber = dto.PhoneNumber,
+            JobTitle = dto.JobTitle,
+            HireDate = dto.HireDate,
+            Status = dto.Status,
             DepartmentId = dto.DepartmentId
         };
 
@@ -80,6 +78,9 @@ public class EmployeeService : IEmployeeService
         employee.Gender = dto.Gender;
         employee.Email = dto.Email;
         employee.PhoneNumber = dto.PhoneNumber;
+        employee.JobTitle = dto.JobTitle;
+        employee.HireDate = dto.HireDate;
+        employee.Status = dto.Status;
         employee.DepartmentId = dto.DepartmentId;
 
         return await _context.SaveChangesAsync() > 0;
@@ -94,7 +95,7 @@ public class EmployeeService : IEmployeeService
             return false;
         }
 
-        _context.Employees.Remove(employee);
+        employee.Status = EmployeeStatus.Deactivated;
         return await _context.SaveChangesAsync() > 0;
     }
 }

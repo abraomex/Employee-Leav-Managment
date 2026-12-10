@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using EmployeeLeaveManagment.API.DTOs;
 using EmployeeLeaveManagment.API.Interfaces;
 using EmployeeLeaveManagment.Data.Context;
@@ -8,6 +9,16 @@ namespace EmployeeLeaveManagment.API.Services;
 
 public class ApprovalStepService : IApprovalStepService
 {
+    private static readonly Expression<Func<ApprovalStep, ApprovalStepDto>> ToDto = step => new ApprovalStepDto
+    {
+        Id = step.Id,
+        ApprovalWorkflowId = step.ApprovalWorkflowId,
+        StepNumber = step.StepNumber,
+        Name = step.Name,
+        RoleId = step.RoleId,
+        RoleName = step.Role.Name
+    };
+
     private readonly AppDbContext _context;
 
     public ApprovalStepService(AppDbContext context)
@@ -17,28 +28,14 @@ public class ApprovalStepService : IApprovalStepService
 
     public async Task<List<ApprovalStepDto>> GetAllAsync()
     {
-        return await _context.ApprovalSteps
-            .Select(step => new ApprovalStepDto
-            {
-                Id = step.Id,
-                ApprovalWorkflowId = step.ApprovalWorkflowId,
-                StepNumber = step.StepNumber,
-                Name = step.Name
-            })
-            .ToListAsync();
+        return await _context.ApprovalSteps.Select(ToDto).ToListAsync();
     }
 
     public async Task<ApprovalStepDto?> GetByIdAsync(int id)
     {
         return await _context.ApprovalSteps
             .Where(step => step.Id == id)
-            .Select(step => new ApprovalStepDto
-            {
-                Id = step.Id,
-                ApprovalWorkflowId = step.ApprovalWorkflowId,
-                StepNumber = step.StepNumber,
-                Name = step.Name
-            })
+            .Select(ToDto)
             .FirstOrDefaultAsync();
     }
 
@@ -47,13 +44,7 @@ public class ApprovalStepService : IApprovalStepService
         return await _context.ApprovalSteps
             .Where(step => step.ApprovalWorkflowId == workflowId)
             .OrderBy(step => step.StepNumber)
-            .Select(step => new ApprovalStepDto
-            {
-                Id = step.Id,
-                ApprovalWorkflowId = step.ApprovalWorkflowId,
-                StepNumber = step.StepNumber,
-                Name = step.Name
-            })
+            .Select(ToDto)
             .ToListAsync();
     }
 
@@ -63,7 +54,8 @@ public class ApprovalStepService : IApprovalStepService
         {
             ApprovalWorkflowId = dto.ApprovalWorkflowId,
             StepNumber = dto.StepNumber,
-            Name = dto.Name
+            Name = dto.Name,
+            RoleId = dto.RoleId
         };
 
         await _context.ApprovalSteps.AddAsync(step);
@@ -82,6 +74,7 @@ public class ApprovalStepService : IApprovalStepService
         step.ApprovalWorkflowId = dto.ApprovalWorkflowId;
         step.StepNumber = dto.StepNumber;
         step.Name = dto.Name;
+        step.RoleId = dto.RoleId;
 
         return await _context.SaveChangesAsync() > 0;
     }

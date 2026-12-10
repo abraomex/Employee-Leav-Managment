@@ -1,57 +1,89 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
+using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using EmployeeLeaveManagment.Contracts;
+using EmployeeLeaveManagment.Desktop.DTOs;
 
 namespace EmployeeLeaveManagment.Desktop.Forms
 {
     public partial class Approvals : Form
     {
-        public Approvals()
+        private readonly ApiClient apiClient;
+        private List<EmployeeDto> employees = new();
+
+        public Approvals(ApiClient apiClient)
         {
+            this.apiClient = apiClient;
             InitializeComponent();
 
             compStatus.Items.AddRange(new object[]
             {
                 "All status",
-                "Approved",
-                "Submitted",
-                "Rejected",
-                "Pending Clearance",
-                "Completed"
-            });
-
-            comboBox2.Items.AddRange(new object[]
-            {
-                "All departments",
-                "Department 1",
-                "Department 2",
-                "Department 3",
-                "Department 4",
-                "Department 5"
+                LeaveRequestStatus.Approved,
+                LeaveRequestStatus.Submitted,
+                LeaveRequestStatus.Rejected,
+                LeaveRequestStatus.PendingClearance,
+                LeaveRequestStatus.Completed
             });
 
             compStatus.SelectedIndex = 0;
-            comboBox2.SelectedIndex = 0;
-
-            dataGridView1.Rows.Add("EMP001", "Employee 1", "Annual Leave", "01/06/2026 - 03/06/2026", "3", "Submitted", "Review");
-            dataGridView1.Rows.Add("EMP002", "Employee 2", "Sick Leave", "05/06/2026 - 06/06/2026", "2", "Approved", "Review");
-            dataGridView1.Rows.Add("EMP003", "Employee 3", "Annual Leave", "10/06/2026 - 12/06/2026", "3", "Rejected", "Review");
-            dataGridView1.Rows.Add("EMP004", "Employee 4", "Emergency Leave", "15/06/2026 - 16/06/2026", "2", "Pending Clearance", "Review");
-            dataGridView1.Rows.Add("EMP005", "Employee 5", "Annual Leave", "20/06/2026 - 24/06/2026", "5", "Completed", "Review");
-
-            dataGridView1.Rows[0].Tag = "Department 1";
-            dataGridView1.Rows[1].Tag = "Department 2";
-            dataGridView1.Rows[2].Tag = "Department 3";
-            dataGridView1.Rows[3].Tag = "Department 4";
-            dataGridView1.Rows[4].Tag = "Department 5";
 
             textBox1.TextChanged += ApprovalFilterChanged;
             compStatus.SelectedIndexChanged += ApprovalFilterChanged;
             comboBox2.SelectedIndexChanged += ApprovalFilterChanged;
+            dataGridView1.CellContentClick += ApprovalGrid_CellContentClick;
+            Load += Approvals_Load;
+        }
+
+        private async void Approvals_Load(object sender, EventArgs e)
+        {
+            try
+            {
+                await LoadApprovalsAsync();
+            }
+            catch (Exception)
+            {
+                Ui.ShowError(this, "Unable to load approvals. Is the API running?");
+            }
+        }
+
+        private async Task LoadApprovalsAsync()
+        {
+            employees = await apiClient.GetAllEmployeesAsync();
+            var requests = await apiClient.GetAllLeaveRequestsAsync();
+            var departments = await apiClient.GetAllDepartmentsAsync();
+            Dictionary<int, EmployeeDto> employeeById = employees.ToDictionary(employee => employee.Id);
+
+            comboBox2.Items.Clear();
+            comboBox2.Items.Add("All departments");
+            foreach (DepartmentDto department in departments)
+            {
+                comboBox2.Items.Add(department.Name);
+            }
+            comboBox2.SelectedIndex = 0;
+
+            dataGridView1.Rows.Clear();
+
+            foreach (LeaveRequestDto request in requests)
+            {
+                employeeById.TryGetValue(request.EmployeeId, out EmployeeDto? employee);
+                string employeeCode = employee?.EmployeeCode ?? string.Empty;
+                string department = employee?.DepartmentName ?? string.Empty;
+
+                int rowIndex = dataGridView1.Rows.Add(
+                    employeeCode,
+                    request.EmployeeName,
+                    request.LeaveTypeName,
+                    $"{request.StartDate:dd/MM/yyyy} - {request.EndDate:dd/MM/yyyy}",
+                    request.Days,
+                    request.Status,
+                    "Review");
+                dataGridView1.Rows[rowIndex].Tag = new ApprovalRow { Request = request, Department = department };
+            }
         }
 
         private void ApprovalFilterChanged(object? sender, EventArgs e)
@@ -60,31 +92,201 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             string? selectedStatus = compStatus.SelectedItem?.ToString();
             string? selectedDepartment = comboBox2.SelectedItem?.ToString();
 
-            foreach (DataGridViewRow row in dataGridView1.Rows)
+            GridFilter.Apply(dataGridView1, row =>
             {
-                if (row.IsNewRow)
-                {
-                    continue;
-                }
+                string employeeCode = GridFilter.Cell(row, 0);
+                string employeeName = GridFilter.Cell(row, 1);
+                string status = GridFilter.Cell(row, 5);
+                ApprovalRow? approvalRow = row.Tag as ApprovalRow;
+                string department = approvalRow?.Department ?? string.Empty;
 
-                string employeeCode = row.Cells[0].Value?.ToString() ?? string.Empty;
-                string employeeName = row.Cells[1].Value?.ToString() ?? string.Empty;
-                string status = row.Cells[5].Value?.ToString() ?? string.Empty;
-                string department = row.Tag?.ToString() ?? string.Empty;
-
-                bool matchesSearch = string.IsNullOrWhiteSpace(searchText)
-                    || employeeCode.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-                    || employeeName.Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
+                bool matchesSearch = GridFilter.ContainsAny(searchText, employeeCode, employeeName);
                 bool matchesStatus = selectedStatus == "All status" || status == selectedStatus;
                 bool matchesDepartment = selectedDepartment == "All departments" || department == selectedDepartment;
 
-                row.Visible = matchesSearch && matchesStatus && matchesDepartment;
+                return matchesSearch && matchesStatus && matchesDepartment;
+            });
+        }
+
+        private async void ApprovalGrid_CellContentClick(object? sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+            {
+                return;
+            }
+
+            if (!string.Equals(dataGridView1.Columns[e.ColumnIndex].Name, "Column7", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            if (dataGridView1.Rows[e.RowIndex].Tag is not ApprovalRow approvalRow)
+            {
+                return;
+            }
+
+            try
+            {
+                List<ApprovalDto> approvals = await apiClient.GetApprovalsByLeaveRequestIdAsync(approvalRow.Request.Id);
+                using ApprovalReviewDialog dialog = new(apiClient, approvalRow.Request, approvals);
+
+                if (dialog.ShowDialog(this) == DialogResult.OK)
+                {
+                    await LoadApprovalsAsync();
+                    ApprovalFilterChanged(null, EventArgs.Empty);
+                }
+            }
+            catch (Exception)
+            {
+                Ui.ShowError(this, "Unable to open the approval.");
             }
         }
 
         private void textBox1_TextChanged(object sender, EventArgs e)
         {
+        }
 
+        private sealed class ApprovalRow
+        {
+            public LeaveRequestDto Request { get; set; } = new();
+            public string Department { get; set; } = string.Empty;
+        }
+
+        private sealed class ApprovalReviewDialog : Form
+        {
+            private readonly ApiClient apiClient;
+            private readonly ApprovalDto? pending;
+            private readonly ComboBox actionComboBox = new();
+            private readonly TextBox commentTextBox = new();
+
+            public ApprovalReviewDialog(ApiClient apiClient, LeaveRequestDto request, List<ApprovalDto> approvals)
+            {
+                this.apiClient = apiClient;
+
+                pending = approvals
+                    .Where(item => string.Equals(item.Status, ApprovalStatus.Pending, StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(item => item.StepNumber)
+                    .FirstOrDefault();
+
+                Text = "Review Leave Request";
+                ClientSize = new Size(500, 430);
+                FormBorderStyle = FormBorderStyle.FixedDialog;
+                MaximizeBox = false;
+                MinimizeBox = false;
+                StartPosition = FormStartPosition.CenterParent;
+
+                StringBuilder info = new();
+                info.AppendLine($"Request: {request.RequestNumber}");
+                info.AppendLine($"Employee: {request.EmployeeName}");
+                info.AppendLine($"Leave type: {request.LeaveTypeName}");
+                info.AppendLine($"Dates: {request.StartDate:dd/MM/yyyy} - {request.EndDate:dd/MM/yyyy} ({request.Days} day(s))");
+                info.AppendLine($"Status: {request.Status}");
+                if (!string.IsNullOrWhiteSpace(request.Reason))
+                {
+                    info.AppendLine($"Reason: {request.Reason}");
+                }
+
+                info.AppendLine();
+                info.AppendLine("Approval steps:");
+
+                if (approvals.Count == 0)
+                {
+                    info.AppendLine("  No approval steps required for this leave type.");
+                }
+                else
+                {
+                    foreach (ApprovalDto approval in approvals.OrderBy(item => item.StepNumber))
+                    {
+                        string stepName = string.IsNullOrWhiteSpace(approval.StepName)
+                            ? $"Step {approval.StepNumber}"
+                            : approval.StepName;
+                        string approver = string.IsNullOrWhiteSpace(approval.ApproverName)
+                            ? string.Empty
+                            : $" - {approval.ApproverName}";
+                        info.AppendLine($"  {approval.StepNumber}. {stepName}: {approval.Status}{approver}");
+                    }
+                }
+
+                TextBox infoTextBox = new()
+                {
+                    Multiline = true,
+                    ReadOnly = true,
+                    ScrollBars = ScrollBars.Vertical,
+                    Location = new Point(20, 20),
+                    Size = new Size(460, 220),
+                    Text = info.ToString()
+                };
+
+                Label actionLabel = new() { AutoSize = true, Location = new Point(20, 258), Text = "Decision" };
+                actionComboBox.Location = new Point(140, 254);
+                actionComboBox.Size = new Size(160, 27);
+                actionComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
+                actionComboBox.Items.AddRange(new object[] { "Approve", "Reject" });
+                actionComboBox.SelectedIndex = 0;
+                actionComboBox.Enabled = pending is not null;
+
+                Label commentLabel = new() { AutoSize = true, Location = new Point(20, 298), Text = "Comment" };
+                commentTextBox.Location = new Point(140, 294);
+                commentTextBox.Size = new Size(340, 60);
+                commentTextBox.Multiline = true;
+                commentTextBox.ScrollBars = ScrollBars.Vertical;
+                commentTextBox.Enabled = pending is not null;
+
+                Button cancelButton = new()
+                {
+                    DialogResult = DialogResult.Cancel,
+                    Location = new Point(290, 372),
+                    Size = new Size(85, 32),
+                    Text = "Close"
+                };
+
+                Button saveButton = new()
+                {
+                    Location = new Point(385, 372),
+                    Size = new Size(95, 32),
+                    Text = "Save",
+                    Enabled = pending is not null
+                };
+                saveButton.Click += SaveButton_Click;
+
+                Controls.Add(infoTextBox);
+                Controls.Add(actionLabel);
+                Controls.Add(actionComboBox);
+                Controls.Add(commentLabel);
+                Controls.Add(commentTextBox);
+                Controls.Add(cancelButton);
+                Controls.Add(saveButton);
+
+                AcceptButton = saveButton;
+                CancelButton = cancelButton;
+            }
+
+            private async void SaveButton_Click(object? sender, EventArgs e)
+            {
+                if (pending is null)
+                {
+                    return;
+                }
+
+                string status = actionComboBox.SelectedIndex == 1 ? ApprovalStatus.Rejected : ApprovalStatus.Approved;
+
+                bool updated = await apiClient.UpdateApprovalAsync(pending.Id, new UpdateApprovalDto
+                {
+                    Status = status,
+                    Comments = commentTextBox.Text.Trim(),
+                    ApproverId = apiClient.CurrentLogin?.UserId
+                });
+
+                if (updated)
+                {
+                    DialogResult = DialogResult.OK;
+                    Close();
+                }
+                else
+                {
+                    Ui.ShowError(this, "Unable to save the approval decision.");
+                }
+            }
         }
     }
 }

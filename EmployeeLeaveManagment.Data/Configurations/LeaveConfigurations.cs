@@ -15,18 +15,20 @@ public class LeaveTypeConfiguration : IEntityTypeConfiguration<LeaveType>
     }
 }
 
-public class LeaveEntitlementConfiguration : IEntityTypeConfiguration<LeaveEntitlement>
+public class LeaveBalanceConfiguration : IEntityTypeConfiguration<LeaveBalance>
 {
-    public void Configure(EntityTypeBuilder<LeaveEntitlement> builder)
+    public void Configure(EntityTypeBuilder<LeaveBalance> builder)
     {
-        builder.HasKey(entitlement => entitlement.Id);
-        builder.HasIndex(entitlement => new { entitlement.EmployeeId, entitlement.LeaveTypeId, entitlement.Year }).IsUnique();
-        builder.HasOne(entitlement => entitlement.Employee)
-            .WithMany(employee => employee.LeaveEntitlements)
-            .HasForeignKey(entitlement => entitlement.EmployeeId);
-        builder.HasOne(entitlement => entitlement.LeaveType)
-            .WithMany(leaveType => leaveType.LeaveEntitlements)
-            .HasForeignKey(entitlement => entitlement.LeaveTypeId);
+        builder.HasKey(balance => balance.Id);
+        builder.HasIndex(balance => new { balance.EmployeeId, balance.LeaveTypeId, balance.Year }).IsUnique();
+        builder.HasOne(balance => balance.Employee)
+            .WithMany(employee => employee.LeaveBalances)
+            .HasForeignKey(balance => balance.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(balance => balance.LeaveType)
+            .WithMany(leaveType => leaveType.LeaveBalances)
+            .HasForeignKey(balance => balance.LeaveTypeId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -37,27 +39,19 @@ public class LeaveRequestConfiguration : IEntityTypeConfiguration<LeaveRequest>
         builder.HasKey(request => request.Id);
         builder.Property(request => request.RequestNumber).IsRequired().HasMaxLength(30);
         builder.Property(request => request.Status).IsRequired().HasMaxLength(30);
+        builder.Property(request => request.Reason).HasMaxLength(500);
         builder.HasIndex(request => request.RequestNumber).IsUnique();
         builder.HasOne(request => request.Employee)
             .WithMany(employee => employee.LeaveRequests)
-            .HasForeignKey(request => request.EmployeeId);
+            .HasForeignKey(request => request.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(request => request.LeaveType)
             .WithMany(leaveType => leaveType.LeaveRequests)
-            .HasForeignKey(request => request.LeaveTypeId);
-    }
-}
-
-public class LeaveBalanceConfiguration : IEntityTypeConfiguration<LeaveBalance>
-{
-    public void Configure(EntityTypeBuilder<LeaveBalance> builder)
-    {
-        builder.HasKey(balance => balance.Id);
-        builder.HasIndex(balance => new { balance.EmployeeId, balance.LeaveTypeId, balance.Year }).IsUnique();
-        builder.HasOne(balance => balance.Employee)
+            .HasForeignKey(request => request.LeaveTypeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(request => request.ApprovalWorkflow)
             .WithMany()
-            .HasForeignKey(balance => balance.EmployeeId);
-        builder.HasOne(balance => balance.LeaveType)
-            .WithMany()
-            .HasForeignKey(balance => balance.LeaveTypeId);
+            .HasForeignKey(request => request.ApprovalWorkflowId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

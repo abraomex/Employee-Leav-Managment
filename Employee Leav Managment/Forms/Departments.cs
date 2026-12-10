@@ -33,12 +33,12 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
                 foreach (DepartmentDto department in departments)
                 {
-                    dataGridView1.Rows.Add(department.Code, department.Name, department.HeadName, department.ActivePersonnel, "View");
+                    dataGridView1.Rows.Add(department.Code, department.Name, department.ManagerEmployeeName, department.EmployeeCount, "View");
                 }
             }
             catch (Exception)
             {
-                MessageBox.Show(this, "Unable to load departments. Is the API running?", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to load departments. Is the API running?");
             }
         }
 
@@ -46,19 +46,8 @@ namespace EmployeeLeaveManagment.Desktop.Forms
         {
             string searchText = textSerach.Text.Trim();
 
-            foreach (DataGridViewRow row in dataGridView1.Rows)
-            {
-                if (row.IsNewRow)
-                {
-                    continue;
-                }
-
-                string code = row.Cells[0].Value?.ToString() ?? string.Empty;
-                string name = row.Cells[1].Value?.ToString() ?? string.Empty;
-                row.Visible = string.IsNullOrWhiteSpace(searchText)
-                    || code.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
-                    || name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase);
-            }
+            GridFilter.Apply(dataGridView1, row =>
+                GridFilter.ContainsAny(searchText, GridFilter.Cell(row, 0), GridFilter.Cell(row, 1)));
         }
 
         private async void OpenAddDepartment(object? sender, EventArgs e)
@@ -73,9 +62,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             bool created = await apiClient.CreateDepartmentAsync(new CreateDepartmentDto
             {
                 Code = addDepartment.Code,
-                Name = addDepartment.DepartmentName,
-                HeadName = addDepartment.HeadName,
-                ActivePersonnel = addDepartment.ActivePersonnel
+                Name = addDepartment.DepartmentName
             });
 
             if (created)
@@ -84,7 +71,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             }
             else
             {
-                MessageBox.Show(this, "Unable to create the department.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Ui.ShowError(this, "Unable to create the department.");
             }
         }
     }
