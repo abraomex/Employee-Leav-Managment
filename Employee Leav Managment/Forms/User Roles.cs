@@ -52,14 +52,10 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                     .Where(userRole => userRole.RoleId == role.Id && userNames.ContainsKey(userRole.UserId))
                     .Select(userRole => userNames[userRole.UserId]));
 
-                var permissions = await apiClient.GetPermissionsByRoleIdAsync(role.Id);
-                string permissionNames = string.Join(", ", permissions.Select(permission => permission.Name));
-
                 int rowIndex = dataGridView1.Rows.Add(
                     role.Name,
                     role.Key,
                     string.IsNullOrWhiteSpace(assignedUsers) ? "-" : assignedUsers,
-                    string.IsNullOrWhiteSpace(permissionNames) ? "-" : permissionNames,
                     role.IsActive ? "Active" : "InActive",
                     "Edit");
                 dataGridView1.Rows[rowIndex].Tag = role.IsActive ? "Active" : "InActive";
@@ -99,7 +95,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             {
                 string roleName = GridFilter.Cell(row, 0);
                 string roleKey = GridFilter.Cell(row, 1);
-                string status = GridFilter.Cell(row, 4);
+                string status = GridFilter.Cell(row, 3);
 
                 bool matchesSearch = GridFilter.ContainsAny(searchText, roleName, roleKey);
                 bool matchesStatus = selectedStatus == "All Status" || status == selectedStatus;

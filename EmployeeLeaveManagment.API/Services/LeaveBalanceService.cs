@@ -52,4 +52,52 @@ public class LeaveBalanceService : ILeaveBalanceService
             .Select(ToDto)
             .ToListAsync();
     }
+
+    public async Task<int> GenerateCurrentYearAsync()
+    {
+        int year = DateTime.UtcNow.Year;
+        List<int> employeeIds = await _context.Employees
+            .Where(employee => employee.Status == "Active")
+            .Select(employee => employee.Id)
+            .ToListAsync();
+        List<LeaveType> leaveTypes = await _context.LeaveTypes.ToListAsync();
+        var existingPairs = await _context.LeaveBalances
+            .Where(balance => balance.Year == year)
+            .Select(balance => new { balance.EmployeeId, balance.LeaveTypeId })
+            .ToListAsync();
+        HashSet<(int EmployeeId, int LeaveTypeId)> existing = existingPairs
+            .Select(pair => (pair.EmployeeId, pair.LeaveTypeId))
+            .ToHashSet();
+        List<LeaveBalance> newBalances = new();
+
+        foreach (int employeeId in employeeIds)
+        {
+            foreach (LeaveType leaveType in leaveTypes)
+            {
+                if (!existing.Add((employeeId, leaveType.Id)))
+                {
+                    continue;
+                }
+
+                newBalances.Add(new LeaveBalance
+                {
+                    EmployeeId = employeeId,
+                    LeaveTypeId = leaveType.Id,
+                    Year = year,
+                    BaseDays = leaveType.AnnualQuota,
+                    TotalDays = leaveType.AnnualQuota,
+                    RemainingDays = leaveType.AnnualQuota
+                });
+            }
+        }
+
+        if (newBalances.Count == 0)
+        {
+            return 0;
+        }
+
+        _context.LeaveBalances.AddRange(newBalances);
+        await _context.SaveChangesAsync();
+        return newBalances.Count;
+    }
 }
