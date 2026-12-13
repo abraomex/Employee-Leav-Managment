@@ -18,9 +18,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             requireClearance.Checked = leaveType.ClearanceRequired;
             requireAttachment.Checked = IsTrue(leaveSettings, $"{leaveType.Code}.RequireAttachment");
             allowCarryOver.Checked = IsTrue(leaveSettings, $"{leaveType.Code}.AllowCarryOver");
-
-            LoadApprovalSteps(leaveType);
-            stepsLabel.Text = $"Approver steps - {leaveType.Name}";
         }
 
         private async void SaveLeaveSettings(object? sender, EventArgs e)

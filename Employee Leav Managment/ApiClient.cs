@@ -91,14 +91,6 @@ namespace EmployeeLeaveManagment.Desktop
         public Task<List<UserRoleDto>> GetAllUserRolesAsync() =>
             GetListAsync<UserRoleDto>("api/userroles");
 
-        // ================= PERMISSIONS =================
-
-        public Task<List<PermissionDto>> GetAllPermissionsAsync() =>
-            GetListAsync<PermissionDto>("api/permissions");
-
-        public Task<List<PermissionDto>> GetPermissionsByRoleIdAsync(int roleId) =>
-            GetListAsync<PermissionDto>($"api/permissions/role/{roleId}");
-
         // ================= LEAVE TYPES =================
 
         public Task<List<LeaveTypeDto>> GetAllLeaveTypesAsync() =>
@@ -118,6 +110,14 @@ namespace EmployeeLeaveManagment.Desktop
         public Task<List<LeaveBalanceDto>> GetLeaveBalancesByEmployeeIdAsync(int employeeId) =>
             GetListAsync<LeaveBalanceDto>($"api/leavebalances/employee/{employeeId}");
 
+        public async Task<int?> GenerateLeaveBalancesAsync()
+        {
+            var response = await _httpClient.PostAsync("api/leavebalances/generate", null);
+            return response.IsSuccessStatusCode
+                ? await response.Content.ReadFromJsonAsync<int>()
+                : null;
+        }
+
         // ================= LEAVE REQUESTS =================
 
         public Task<List<LeaveRequestDto>> GetAllLeaveRequestsAsync() =>
@@ -136,23 +136,6 @@ namespace EmployeeLeaveManagment.Desktop
 
         public Task<List<UserDto>> GetAllUsersAsync() =>
             GetListAsync<UserDto>("api/users");
-
-        // ================= APPROVAL WORKFLOWS =================
-
-        public Task<List<ApprovalWorkflowDto>> GetAllApprovalWorkflowsAsync() =>
-            GetListAsync<ApprovalWorkflowDto>("api/approvalworkflows");
-
-        public Task<bool> CreateApprovalWorkflowAsync(CreateApprovalWorkflowDto workflowDto) =>
-            PostAsync("api/approvalworkflows", workflowDto);
-
-        public Task<List<ApprovalStepDto>> GetApprovalStepsByWorkflowAsync(int workflowId) =>
-            GetListAsync<ApprovalStepDto>($"api/approvalsteps/workflow/{workflowId}");
-
-        public Task<bool> CreateApprovalStepAsync(CreateApprovalStepDto stepDto) =>
-            PostAsync("api/approvalsteps", stepDto);
-
-        public Task<bool> DeleteApprovalStepAsync(int id) =>
-            DeleteAsync($"api/approvalsteps/{id}");
 
         // ================= APPROVALS =================
 

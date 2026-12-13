@@ -68,6 +68,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             dataGridViewTextBoxColumn14 = new DataGridViewTextBoxColumn();
             dataGridViewTextBoxColumn15 = new DataGridViewTextBoxColumn();
             Column11 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn16 = new DataGridViewTextBoxColumn();
             leaveRequestTab.SuspendLayout();
             tabPage2.SuspendLayout();
             pnlTotalLeave.SuspendLayout();
@@ -333,7 +334,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             dataGridView3.AllowUserToAddRows = false;
             dataGridView3.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dataGridView3.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridView3.Columns.AddRange(new DataGridViewColumn[] { dataGridViewTextBoxColumn9, dataGridViewTextBoxColumn8, Column4, dataGridViewTextBoxColumn11, dataGridViewTextBoxColumn12, dataGridViewTextBoxColumn13, dataGridViewTextBoxColumn14, dataGridViewTextBoxColumn15 });
+            dataGridView3.Columns.AddRange(new DataGridViewColumn[] { dataGridViewTextBoxColumn9, dataGridViewTextBoxColumn8, Column4, dataGridViewTextBoxColumn10, Column11, dataGridViewTextBoxColumn11, dataGridViewTextBoxColumn12, dataGridViewTextBoxColumn13, dataGridViewTextBoxColumn14, dataGridViewTextBoxColumn15, dataGridViewTextBoxColumn16 });
             dataGridView3.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             dataGridView3.Location = new Point(8, 42);
             dataGridView3.Margin = new Padding(2);
@@ -353,13 +354,25 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             dataGridViewTextBoxColumn8.HeaderText = "Name";
             dataGridViewTextBoxColumn8.MinimumWidth = 8;
             dataGridViewTextBoxColumn8.Name = "dataGridViewTextBoxColumn8";
-            // 
+            //
             // Column4
-            // 
+            //
             Column4.HeaderText = "Department";
             Column4.MinimumWidth = 8;
             Column4.Name = "Column4";
-            // 
+            //
+            // dataGridViewTextBoxColumn10
+            //
+            dataGridViewTextBoxColumn10.HeaderText = "Leave Type";
+            dataGridViewTextBoxColumn10.MinimumWidth = 8;
+            dataGridViewTextBoxColumn10.Name = "dataGridViewTextBoxColumn10";
+            //
+            // Column11
+            //
+            Column11.HeaderText = "Year";
+            Column11.MinimumWidth = 8;
+            Column11.Name = "Column11";
+            //
             // dataGridViewTextBoxColumn11
             // 
             dataGridViewTextBoxColumn11.HeaderText = "Base";
@@ -385,7 +398,12 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             // 
             dataGridViewTextBoxColumn15.HeaderText = "Used";
             dataGridViewTextBoxColumn15.Name = "dataGridViewTextBoxColumn15";
-            // 
+            //
+            // dataGridViewTextBoxColumn16
+            //
+            dataGridViewTextBoxColumn16.HeaderText = "Remaining";
+            dataGridViewTextBoxColumn16.Name = "dataGridViewTextBoxColumn16";
+            //
             // Leave_Request
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
@@ -453,5 +471,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
         private DataGridViewTextBoxColumn dataGridViewTextBoxColumn14;
         private DataGridViewTextBoxColumn dataGridViewTextBoxColumn15;
         private DataGridViewTextBoxColumn Column11;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn16;
     }
 }

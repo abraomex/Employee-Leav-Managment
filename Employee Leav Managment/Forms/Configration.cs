@@ -13,10 +13,7 @@ namespace EmployeeLeaveManagment.Desktop.Forms
 
         private List<LeaveTypeDto> leaveTypes = new();
         private List<SettingDto> leaveSettings = new();
-        private List<SettingDto> approvalSettings = new();
         private List<SettingDto> clearanceSettings = new();
-        private List<RoleDto> roles = new();
-        private List<ApprovalWorkflowDto> workflows = new();
         private List<DepartmentDto> departments = new();
         private List<ClearanceDepartmentDto> clearanceDepartmentsData = new();
 
@@ -25,12 +22,8 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             this.apiClient = apiClient;
             InitializeComponent();
 
-            sequentialApproval.Checked = true;
             sequentialClearance.Checked = true;
 
-            addApprover.Click += AddApproverStep;
-            moveUp.Click += MoveApproverUp;
-            moveDown.Click += MoveApproverDown;
             addDepartment.Click += AddClearanceDepartment;
             addItem.Click += AddClearanceItem;
 
@@ -38,7 +31,6 @@ namespace EmployeeLeaveManagment.Desktop.Forms
             clearanceDepartments.SelectedIndexChanged += ClearanceDepartmentSelected;
 
             saveLeave.Click += SaveLeaveSettings;
-            saveApproval.Click += SaveApprovalSettings;
             saveClearance.Click += SaveClearanceSettings;
 
             Load += Configration_Load;
@@ -64,16 +56,10 @@ namespace EmployeeLeaveManagment.Desktop.Forms
         private async Task LoadAsync()
         {
             leaveTypes = await apiClient.GetAllLeaveTypesAsync();
-            roles = await apiClient.GetAllRolesAsync();
             departments = await apiClient.GetAllDepartmentsAsync();
             leaveSettings = await apiClient.GetSettingsAsync("Leave");
-            approvalSettings = await apiClient.GetSettingsAsync("Approval");
             clearanceSettings = await apiClient.GetSettingsAsync("Clearance");
-            workflows = await apiClient.GetAllApprovalWorkflowsAsync();
             clearanceDepartmentsData = await apiClient.GetAllClearanceDepartmentsAsync();
-
-            approverRole.Items.Clear();
-            approverRole.Items.AddRange(roles.Select(role => (object)role.Name).ToArray());
 
             clearanceDepartment.Items.Clear();
             clearanceDepartment.Items.AddRange(departments.Select(department => (object)department.Name).ToArray());
@@ -86,17 +72,11 @@ namespace EmployeeLeaveManagment.Desktop.Forms
                 leaveCategory.SelectedIndex = 0;
             }
 
-            if (approverRole.Items.Count > 0)
-            {
-                approverRole.SelectedIndex = 0;
-            }
-
             if (clearanceDepartment.Items.Count > 0)
             {
                 clearanceDepartment.SelectedIndex = 0;
             }
 
-            LoadApprovalOptions();
             LoadClearanceOptions();
             LoadClearanceDepartments();
         }

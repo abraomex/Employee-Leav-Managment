@@ -40,5 +40,11 @@ namespace EmployeeLeaveManagment.API.Controllers
         {
             return Ok(await _leaveBalanceService.GetByEmployeeIdAsync(employeeId));
         }
+
+        [HttpPost("generate")]
+        public async Task<ActionResult<int>> GenerateCurrentYear()
+        {
+            return Ok(await _leaveBalanceService.GenerateCurrentYearAsync());
+        }
     }
 }

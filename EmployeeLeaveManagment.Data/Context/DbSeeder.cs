@@ -10,35 +10,14 @@ public static class DbSeeder
 {
     public static async Task SeedAsync(AppDbContext db)
     {
-        await SeedPermissionsAsync(db);
         await SeedRolesAsync(db);
         await SeedDepartmentsAsync(db);
         await SeedEmployeeAndUserAsync(db);
-        await SeedRolePermissionsAsync(db);
         await SeedLeaveTypesAsync(db);
         await SeedSettingsAsync(db);
-        await SeedApprovalWorkflowAsync(db);
         await SeedClearanceAsync(db);
         await SeedLeaveBalanceAsync(db);
         await SeedSampleDataAsync(db);
-    }
-
-    private static async Task SeedPermissionsAsync(AppDbContext db)
-    {
-        if (await db.Permissions.AnyAsync())
-        {
-            return;
-        }
-
-        db.Permissions.AddRange(
-            new Permission { Code = "employees.manage", Name = "Manage Employees" },
-            new Permission { Code = "departments.manage", Name = "Manage Departments" },
-            new Permission { Code = "leave.request", Name = "Request Leave" },
-            new Permission { Code = "leave.approve", Name = "Approve Leave" },
-            new Permission { Code = "clearance.manage", Name = "Manage Clearance" },
-            new Permission { Code = "configuration.manage", Name = "Manage Configuration" });
-
-        await db.SaveChangesAsync();
     }
 
     private static async Task SeedRolesAsync(AppDbContext db)
@@ -126,24 +105,6 @@ public static class DbSeeder
         }
     }
 
-    private static async Task SeedRolePermissionsAsync(AppDbContext db)
-    {
-        Role adminRole = await db.Roles.FirstAsync(role => role.Key == "ADMIN");
-        List<int> permissionIds = await db.Permissions.Select(permission => permission.Id).ToListAsync();
-
-        foreach (int permissionId in permissionIds)
-        {
-            if (await db.RolePermissions.AnyAsync(rolePermission => rolePermission.RoleId == adminRole.Id && rolePermission.PermissionId == permissionId))
-            {
-                continue;
-            }
-
-            db.RolePermissions.Add(new RolePermission { RoleId = adminRole.Id, PermissionId = permissionId });
-        }
-
-        await db.SaveChangesAsync();
-    }
-
     private static async Task SeedLeaveTypesAsync(AppDbContext db)
     {
         (string Code, string Name, int Quota, bool Clearance)[] leaveTypes =
@@ -179,7 +140,6 @@ public static class DbSeeder
         {
             ("Leave", "MaxCarryOverDays", "5"),
             ("Leave", "MinServiceMonths", "0"),
-            ("Approval", "SequentialApproval", "true"),
             ("Clearance", "SequentialClearance", "true")
         };
 
@@ -193,32 +153,6 @@ public static class DbSeeder
             db.Settings.Add(new Setting { Category = setting.Category, Name = setting.Name, Value = setting.Value });
         }
 
-        await db.SaveChangesAsync();
-    }
-
-    private static async Task SeedApprovalWorkflowAsync(AppDbContext db)
-    {
-        if (await db.ApprovalWorkflows.AnyAsync())
-        {
-            return;
-        }
-
-        LeaveType annual = await db.LeaveTypes.FirstAsync(leaveType => leaveType.Code == "AL");
-        Role deptManager = await db.Roles.FirstAsync(role => role.Key == "DEPT_MANAGER");
-        Role hrManager = await db.Roles.FirstAsync(role => role.Key == "HR_MANAGER");
-
-        ApprovalWorkflow workflow = new()
-        {
-            Name = "Annual Leave Approval",
-            LeaveTypeId = annual.Id,
-            Steps = new List<ApprovalStep>
-            {
-                new() { StepNumber = 1, Name = "Department Manager", RoleId = deptManager.Id },
-                new() { StepNumber = 2, Name = "HR Manager", RoleId = hrManager.Id }
-            }
-        };
-
-        db.ApprovalWorkflows.Add(workflow);
         await db.SaveChangesAsync();
     }
 
@@ -358,19 +292,15 @@ public static class DbSeeder
         AddBalance(db, employeeByCode["EMP004"].Id, leaveTypes["EL"], year, carry: 0, bonus: 0, used: 2);
         await db.SaveChangesAsync();
 
-        ApprovalWorkflow? annualWorkflow = await db.ApprovalWorkflows
-            .Include(workflow => workflow.Steps)
-            .FirstOrDefaultAsync(workflow => workflow.LeaveType != null && workflow.LeaveType.Code == "AL");
-
         DateTime today = DateTime.Today;
 
         List<LeaveRequest> requests = new()
         {
-            new() { RequestNumber = "LR-2026-001", EmployeeId = employeeByCode["EMP001"].Id, LeaveTypeId = leaveTypes["AL"].Id, ApprovalWorkflowId = annualWorkflow?.Id, StartDate = today.AddDays(-30), EndDate = today.AddDays(-26), Days = 5, Status = "Approved", Reason = "Family vacation", CreatedAt = today.AddDays(-35), SubmittedAt = today.AddDays(-35) },
+            new() { RequestNumber = "LR-2026-001", EmployeeId = employeeByCode["EMP001"].Id, LeaveTypeId = leaveTypes["AL"].Id, StartDate = today.AddDays(-30), EndDate = today.AddDays(-26), Days = 5, Status = "Approved", Reason = "Family vacation", CreatedAt = today.AddDays(-35), SubmittedAt = today.AddDays(-35) },
             new() { RequestNumber = "LR-2026-002", EmployeeId = employeeByCode["EMP002"].Id, LeaveTypeId = leaveTypes["SL"].Id, StartDate = today.AddDays(-15), EndDate = today.AddDays(-14), Days = 2, Status = "Rejected", Reason = "Medical appointment", CreatedAt = today.AddDays(-18), SubmittedAt = today.AddDays(-18) },
-            new() { RequestNumber = "LR-2026-003", EmployeeId = employeeByCode["EMP003"].Id, LeaveTypeId = leaveTypes["AL"].Id, ApprovalWorkflowId = annualWorkflow?.Id, StartDate = today.AddDays(5), EndDate = today.AddDays(9), Days = 5, Status = "Submitted", Reason = "Personal trip", CreatedAt = today.AddDays(-1), SubmittedAt = today.AddDays(-1) },
+            new() { RequestNumber = "LR-2026-003", EmployeeId = employeeByCode["EMP003"].Id, LeaveTypeId = leaveTypes["AL"].Id, StartDate = today.AddDays(5), EndDate = today.AddDays(9), Days = 5, Status = "Submitted", Reason = "Personal trip", CreatedAt = today.AddDays(-1), SubmittedAt = today.AddDays(-1) },
             new() { RequestNumber = "LR-2026-004", EmployeeId = employeeByCode["EMP004"].Id, LeaveTypeId = leaveTypes["EL"].Id, StartDate = today.AddDays(-5), EndDate = today.AddDays(-3), Days = 3, Status = "Pending Clearance", Reason = "Emergency", CreatedAt = today.AddDays(-10), SubmittedAt = today.AddDays(-10) },
-            new() { RequestNumber = "LR-2026-005", EmployeeId = employeeByCode["EMP005"].Id, LeaveTypeId = leaveTypes["AL"].Id, ApprovalWorkflowId = annualWorkflow?.Id, StartDate = today.AddDays(-40), EndDate = today.AddDays(-36), Days = 5, Status = "Completed", Reason = "Annual break", CreatedAt = today.AddDays(-50), SubmittedAt = today.AddDays(-50) },
+            new() { RequestNumber = "LR-2026-005", EmployeeId = employeeByCode["EMP005"].Id, LeaveTypeId = leaveTypes["AL"].Id, StartDate = today.AddDays(-40), EndDate = today.AddDays(-36), Days = 5, Status = "Completed", Reason = "Annual break", CreatedAt = today.AddDays(-50), SubmittedAt = today.AddDays(-50) },
             new() { RequestNumber = "LR-2026-006", EmployeeId = employeeByCode["EMP001"].Id, LeaveTypeId = leaveTypes["EL"].Id, StartDate = today.AddDays(10), EndDate = today.AddDays(11), Days = 2, Status = "Submitted", Reason = "Personal emergency", CreatedAt = today, SubmittedAt = today }
         };
 
@@ -379,17 +309,13 @@ public static class DbSeeder
 
         Dictionary<string, LeaveRequest> requestByNumber = requests.ToDictionary(request => request.RequestNumber);
 
-        if (annualWorkflow != null && annualWorkflow.Steps.Count >= 2)
-        {
-            ApprovalStep firstStep = annualWorkflow.Steps.OrderBy(step => step.StepNumber).First();
-            ApprovalStep secondStep = annualWorkflow.Steps.OrderBy(step => step.StepNumber).Skip(1).First();
-
-            AddApprovals(db, requestByNumber["LR-2026-001"], firstStep.Id, secondStep.Id, userByName["david.lee"].Id, userByName["carla.diaz"].Id, "Approved");
-            AddApprovals(db, requestByNumber["LR-2026-003"], firstStep.Id, secondStep.Id, userByName["david.lee"].Id, userByName["carla.diaz"].Id, "Pending");
-            AddApprovals(db, requestByNumber["LR-2026-005"], firstStep.Id, secondStep.Id, userByName["david.lee"].Id, userByName["carla.diaz"].Id, "Approved");
-
-            await db.SaveChangesAsync();
-        }
+        AddApprovals(db, requestByNumber["LR-2026-001"], userByName["david.lee"].Id, userByName["carla.diaz"].Id, "Approved");
+        AddApprovals(db, requestByNumber["LR-2026-002"], userByName["david.lee"].Id, userByName["carla.diaz"].Id, "Rejected");
+        AddApprovals(db, requestByNumber["LR-2026-003"], userByName["david.lee"].Id, userByName["carla.diaz"].Id, "Pending");
+        AddApprovals(db, requestByNumber["LR-2026-004"], userByName["david.lee"].Id, userByName["carla.diaz"].Id, "Approved");
+        AddApprovals(db, requestByNumber["LR-2026-005"], userByName["david.lee"].Id, userByName["carla.diaz"].Id, "Approved");
+        AddApprovals(db, requestByNumber["LR-2026-006"], userByName["david.lee"].Id, userByName["carla.diaz"].Id, "Pending");
+        await db.SaveChangesAsync();
 
         Dictionary<string, ClearanceDepartment> clearanceDepartments = await db.ClearanceDepartments
             .Include(clearanceDepartment => clearanceDepartment.Department)
@@ -444,15 +370,16 @@ public static class DbSeeder
         });
     }
 
-    private static void AddApprovals(AppDbContext db, LeaveRequest request, int firstStepId, int secondStepId, int firstApproverId, int secondApproverId, string status)
+    private static void AddApprovals(AppDbContext db, LeaveRequest request, int departmentManagerId, int hrManagerId, string status)
     {
         DateTime? approvedAt = status == "Approved" ? DateTime.UtcNow : null;
 
         db.Approvals.Add(new Approval
         {
             LeaveRequestId = request.Id,
-            ApprovalStepId = firstStepId,
-            ApproverId = firstApproverId,
+            StepNumber = 1,
+            StepName = "Department Manager",
+            ApproverId = departmentManagerId,
             Status = status,
             Comments = string.Empty,
             ApprovedAt = approvedAt
@@ -461,8 +388,9 @@ public static class DbSeeder
         db.Approvals.Add(new Approval
         {
             LeaveRequestId = request.Id,
-            ApprovalStepId = secondStepId,
-            ApproverId = secondApproverId,
+            StepNumber = 2,
+            StepName = "HR Manager",
+            ApproverId = hrManagerId,
             Status = status,
             Comments = string.Empty,
             ApprovedAt = approvedAt
