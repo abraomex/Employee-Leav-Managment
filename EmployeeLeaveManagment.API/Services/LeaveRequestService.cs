@@ -55,19 +55,28 @@ public class LeaveRequestService : ILeaveRequestService
         }
 
         int days = (dto.EndDate.Date - dto.StartDate.Date).Days + 1;
+        Role? departmentManagerRole = await _context.Roles.FirstOrDefaultAsync(role => role.Key == "DEPT_MANAGER");
+        Role? hrManagerRole = await _context.Roles.FirstOrDefaultAsync(role => role.Key == "HR_MANAGER");
 
-        ApprovalWorkflow? workflow = await _context.ApprovalWorkflows
-            .Include(item => item.Steps)
-            .FirstOrDefaultAsync(item => item.LeaveTypeId == dto.LeaveTypeId);
+        if (departmentManagerRole is null || hrManagerRole is null)
+        {
+            throw new InvalidOperationException("The required approval roles have not been seeded.");
+        }
 
-        bool hasWorkflow = workflow is not null && workflow.Steps.Count > 0;
+        int? departmentManagerId = await _context.UserRoles
+            .Where(userRole => userRole.RoleId == departmentManagerRole.Id)
+            .Select(userRole => (int?)userRole.UserId)
+            .FirstOrDefaultAsync();
+        int? hrManagerId = await _context.UserRoles
+            .Where(userRole => userRole.RoleId == hrManagerRole.Id)
+            .Select(userRole => (int?)userRole.UserId)
+            .FirstOrDefaultAsync();
 
         LeaveRequest request = new()
         {
             RequestNumber = $"LR{DateTime.Now:yyyyMMddHHmmssfff}",
             EmployeeId = dto.EmployeeId,
             LeaveTypeId = dto.LeaveTypeId,
-            ApprovalWorkflowId = hasWorkflow ? workflow!.Id : null,
             StartDate = dto.StartDate,
             EndDate = dto.EndDate,
             Days = days,
@@ -79,29 +88,25 @@ public class LeaveRequestService : ILeaveRequestService
         await _context.LeaveRequests.AddAsync(request);
         await _context.SaveChangesAsync();
 
-        if (hasWorkflow)
-        {
-            foreach (ApprovalStep step in workflow!.Steps.OrderBy(item => item.StepNumber))
+        _context.Approvals.AddRange(
+            new Approval
             {
-                int? approverId = await _context.UserRoles
-                    .Where(userRole => userRole.RoleId == step.RoleId)
-                    .Select(userRole => (int?)userRole.UserId)
-                    .FirstOrDefaultAsync();
+                LeaveRequestId = request.Id,
+                StepNumber = 1,
+                StepName = "Department Manager",
+                ApproverId = departmentManagerId,
+                Status = ApprovalStatus.Pending
+            },
+            new Approval
+            {
+                LeaveRequestId = request.Id,
+                StepNumber = 2,
+                StepName = "HR Manager",
+                ApproverId = hrManagerId,
+                Status = ApprovalStatus.Pending
+            });
 
-                _context.Approvals.Add(new Approval
-                {
-                    LeaveRequestId = request.Id,
-                    ApprovalStepId = step.Id,
-                    ApproverId = approverId,
-                    Status = ApprovalStatus.Pending
-                });
-            }
-
-            await _context.SaveChangesAsync();
-            return true;
-        }
-
-        await WorkflowAdvancer.AdvanceAsync(_context, request, leaveType);
+        await _context.SaveChangesAsync();
         return true;
     }
 

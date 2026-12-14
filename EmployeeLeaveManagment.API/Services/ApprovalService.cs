@@ -16,9 +16,8 @@ public class ApprovalService : IApprovalService
         LeaveRequestId = approval.LeaveRequestId,
         ApproverId = approval.ApproverId,
         ApproverName = approval.Approver != null ? approval.Approver.UserName : string.Empty,
-        ApprovalStepId = approval.ApprovalStepId,
-        StepNumber = approval.ApprovalStep.StepNumber,
-        StepName = approval.ApprovalStep.Name,
+        StepNumber = approval.StepNumber,
+        StepName = approval.StepName,
         Status = approval.Status,
         Comments = approval.Comments,
         ApprovedAt = approval.ApprovedAt
@@ -75,7 +74,6 @@ public class ApprovalService : IApprovalService
         LeaveRequest? request = await _context.LeaveRequests
             .Include(item => item.LeaveType)
             .Include(item => item.Approvals)
-                .ThenInclude(item => item.ApprovalStep)
             .FirstOrDefaultAsync(item => item.Id == approval.LeaveRequestId);
 
         if (request is null)
@@ -107,12 +105,12 @@ public class ApprovalService : IApprovalService
 
         Approval? next = request.Approvals
             .Where(item => string.Equals(item.Status, ApprovalStatus.Pending, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(item => item.ApprovalStep.StepNumber)
+            .OrderBy(item => item.StepNumber)
             .FirstOrDefault();
 
         if (next is not null)
         {
-            request.CurrentStepNumber = next.ApprovalStep.StepNumber;
+            request.CurrentStepNumber = next.StepNumber;
             request.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
         }

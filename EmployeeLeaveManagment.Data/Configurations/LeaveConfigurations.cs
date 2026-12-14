@@ -49,9 +49,5 @@ public class LeaveRequestConfiguration : IEntityTypeConfiguration<LeaveRequest>
             .WithMany(leaveType => leaveType.LeaveRequests)
             .HasForeignKey(request => request.LeaveTypeId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(request => request.ApprovalWorkflow)
-            .WithMany()
-            .HasForeignKey(request => request.ApprovalWorkflowId)
-            .OnDelete(DeleteBehavior.SetNull);
     }
 }
